@@ -56,12 +56,39 @@ class ArticleViewController: UIViewController {
         viewModel.refresh()
     }
 
-    // Android ArticleActivity 옵션 메뉴 대응 — 본인 글이면 우측 상단 더보기(수정하기/삭제하기)
+    // Android ArticleActivity 옵션 메뉴 대응 — 본인 글이면 우측 상단 더보기(수정하기/삭제하기), 아니면 신고하기
     private func setupAuthorMenuIfNeeded() {
-        guard let uid = currentArticleItem?.uid, uid == viewModel.user?.uid else {
-            return
+        let isAuthor = currentArticleItem?.uid != nil && currentArticleItem?.uid == viewModel.user?.uid
+
+        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), style: .plain, target: self, action: isAuthor ? #selector(authorMenuClick) : #selector(reportMenuClick))
+    }
+
+    @objc private func reportMenuClick() {
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+
+        alert.addAction(UIAlertAction(title: "신고하기", style: .destructive) { [weak self] _ in
+            self?.reportArticle()
+        })
+        alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func reportArticle() {
+        var details = "그룹: \(pendingGroupKey)\n게시글: \(pendingArticleKey)\n"
+
+        if let item = currentArticleItem {
+            details += "제목: \(item.title ?? "")\n작성자: \(item.name ?? "") (\(item.uid ?? ""))\n"
         }
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), style: .plain, target: self, action: #selector(authorMenuClick))
+        ReportHelper.report(from: self, target: "게시글", details: details)
+    }
+
+    private func reportReply(entry: (key: String, value: ReplyItem)) {
+        var details = "그룹: \(pendingGroupKey)\n게시글: \(pendingArticleKey)\n댓글: \(entry.key)\n"
+
+        details += "작성자: \(entry.value.name ?? "") (\(entry.value.uid ?? ""))\n"
+        details += "내용: \(entry.value.reply ?? "")\n"
+
+        ReportHelper.report(from: self, target: "댓글", details: details)
     }
 
     @objc private func authorMenuClick() {
@@ -229,23 +256,25 @@ extension ArticleViewController: UITextViewExtensionDelegate {
 
 extension ArticleViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        // 본인 댓글 롱탭 대응 — 선택시 수정/삭제 옵션 (Android의 컨텍스트 메뉴 대응)
+        // 댓글 롱탭 대응 — 본인 댓글은 삭제, 다른 사람 댓글은 신고 (Android의 컨텍스트 메뉴 대응)
         guard indexPath.row > 0 else {
             return
         }
         let entry = viewModel.replyItemList[indexPath.row - 1]
-
-        guard entry.value.uid == viewModel.user?.uid else {
-            return
-        }
         let alert = UIAlertController(title: "댓글", message: nil, preferredStyle: .actionSheet)
 
-        alert.addAction(UIAlertAction(title: "삭제", style: .destructive) { [weak self] _ in
-            self?.confirmDelete(title: "댓글 삭제", message: "댓글을 삭제하시겠습니까?") { [weak self] in
-                self?.viewModel.removeReply(replyKey: entry.key)
-                self?.hasReplyChanged = true
-            }
-        })
+        if entry.value.uid == viewModel.user?.uid {
+            alert.addAction(UIAlertAction(title: "삭제", style: .destructive) { [weak self] _ in
+                self?.confirmDelete(title: "댓글 삭제", message: "댓글을 삭제하시겠습니까?") { [weak self] in
+                    self?.viewModel.removeReply(replyKey: entry.key)
+                    self?.hasReplyChanged = true
+                }
+            })
+        } else {
+            alert.addAction(UIAlertAction(title: "댓글 신고", style: .destructive) { [weak self] _ in
+                self?.reportReply(entry: entry)
+            })
+        }
         alert.addAction(UIAlertAction(title: "취소", style: .cancel))
         present(alert, animated: true)
     }

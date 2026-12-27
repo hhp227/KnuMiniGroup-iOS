@@ -44,6 +44,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         super.viewDidLoad()
         viewModel = ChatViewModel(receiver: receiver, isGroupChat: isGroupChat)
         title = chatName ?? "채팅"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), style: .plain, target: self, action: #selector(reportMenuClick))
 
         setupViews()
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
@@ -149,6 +150,26 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                 self.tableView.scrollToRow(at: IndexPath(row: self.viewModel.messageItemList.count - 1, section: 0), at: .bottom, animated: false)
             }
         }
+    }
+
+    // Android ChatActivity 옵션 메뉴 "신고하기" 대응
+    @objc private func reportMenuClick() {
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+
+        alert.addAction(UIAlertAction(title: "신고하기", style: .destructive) { [weak self] _ in
+            self?.reportChat()
+        })
+        alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func reportChat() {
+        let chatLabel = isGroupChat ? "그룹 채팅방" : "1:1 채팅 상대"
+        var details = "\(chatLabel): \(chatName ?? "") (\(receiver))\n"
+
+        details += "신고자: \(viewModel.user?.uid ?? "")\n"
+        details += "문제가 된 메시지의 내용과 보낸 시각을 사유에 함께 적어 주세요.\n"
+        ReportHelper.report(from: self, target: "채팅방", details: details)
     }
 
     @objc func tapGestureHandler() {
