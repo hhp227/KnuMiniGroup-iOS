@@ -62,6 +62,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
         setupViews()
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
         view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler)))
         observeViewModel()
         viewModel.fetchMessageList()
@@ -231,6 +232,10 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                 }
             }
             .store(in: &cancellables)
+    }
+
+    @objc private func willEnterForeground() {
+        viewModel.retryInitialPageIfNeeded()
     }
 
     @objc func keyboardWillChangeFrame(_ notification: Notification) {

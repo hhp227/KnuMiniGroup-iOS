@@ -25,6 +25,8 @@ class ChatViewModel {
 
     private var cursor: String?
 
+    private var isInitialPageLoaded = false
+
     private let chatRepository = ChatRepository()
 
     private let preferenceManager = PreferenceManager.shared
@@ -71,13 +73,21 @@ class ChatViewModel {
                 }
                 self.messageItemList = newList + self.messageItemList
                 // 최초 로드 후 마지막 메시지 이후를 실시간 구독 (Android ChildEventListener 대응)
-                if previousCursor == nil {
+                if !self.isInitialPageLoaded {
+                    self.isInitialPageLoaded = true
                     self.observeNewMessages()
                 }
             case .failure(let error):
                 self.isLoading = false
                 self.message = error.localizedDescription
             }
+        }
+    }
+
+    // 처음 불러오기에 실패하면 실시간 구독도 시작되지 않으므로, 화면에 돌아올 때 다시 시도한다
+    func retryInitialPageIfNeeded() {
+        if !isInitialPageLoaded {
+            fetchMessageList()
         }
     }
 
