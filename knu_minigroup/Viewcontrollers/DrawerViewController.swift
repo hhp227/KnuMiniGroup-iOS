@@ -84,8 +84,8 @@ class DrawerViewController: UITableViewController {
 
             drawerController.setDrawerState(.closed, animated: true)
         case 6:
-            UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
-            UserDefaults.standard.synchronize()
+            // Android MainActivity.logout 대응 — Firebase signOut + 사용자 정보 삭제 (자격증명 Keychain은 비밀번호 동기화용으로 유지)
+            AuthRepository().logout()
             navigationController?.popViewController(animated: true)
             dismiss(animated: false, completion: nil)
         default:

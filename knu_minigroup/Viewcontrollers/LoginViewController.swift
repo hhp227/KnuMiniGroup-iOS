@@ -28,6 +28,12 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
         observeViewModel()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // 로그아웃으로 드로어가 pop되어 돌아오면 다시 메인으로 이동할 수 있도록 리셋
+        isNavigated = false
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         // 자동 로그인 (Android의 SplashActivity 대응) — SSO 없이 Firebase 세션 확인
