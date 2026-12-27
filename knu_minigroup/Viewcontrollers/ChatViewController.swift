@@ -33,6 +33,20 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     private let inputTextField = UITextField()
 
+    private let jumpToBottomButton = UIButton(type: .system)
+
+    private static let jumpToBottomItemThreshold = 4
+
+    // 이보다 멀리 있으면 마지막 근처까지 먼저 건너뛴 뒤 부드럽게 내려간다
+    private static let smoothScrollItemCount = 20
+
+    private var isJumpToBottomVisible = false
+
+    private var isJumpingToBottom = false
+
+    // reloadData 후에도 읽던 위치가 흔들리지 않도록 실제 행 높이를 기억해 추정 높이로 쓴다
+    private var rowHeights = [String: CGFloat]()
+
     // 스크롤 위치 판단용 — 직전 렌더링 시점의 목록 상태
     private var renderedFirstKey: String?
 
@@ -86,6 +100,93 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
             inputTextField.trailingAnchor.constraint(equalTo: toolbarView.trailingAnchor, constant: -72)
         ])
         updateSendButtonState()
+        setupJumpToBottomButton()
+    }
+
+    private func setupJumpToBottomButton() {
+        jumpToBottomButton.translatesAutoresizingMaskIntoConstraints = false
+        jumpToBottomButton.setImage(UIImage(systemName: "arrow.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
+        jumpToBottomButton.setTitle(" 아래로 이동", for: .normal)
+        jumpToBottomButton.titleLabel?.font = .boldSystemFont(ofSize: 14)
+        jumpToBottomButton.tintColor = .colorPrimary
+        jumpToBottomButton.backgroundColor = .white
+        jumpToBottomButton.layer.cornerRadius = 18
+        jumpToBottomButton.layer.shadowColor = UIColor.black.cgColor
+        jumpToBottomButton.layer.shadowOpacity = 0.25
+        jumpToBottomButton.layer.shadowRadius = 3
+        jumpToBottomButton.layer.shadowOffset = CGSize(width: 0, height: 1)
+        jumpToBottomButton.alpha = 0
+        jumpToBottomButton.isHidden = true
+        jumpToBottomButton.addTarget(self, action: #selector(jumpToBottomClick), for: .touchUpInside)
+        view.insertSubview(jumpToBottomButton, aboveSubview: tableView)
+        NSLayoutConstraint.activate([
+            jumpToBottomButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            jumpToBottomButton.bottomAnchor.constraint(equalTo: toolbarView.topAnchor, constant: -16),
+            jumpToBottomButton.widthAnchor.constraint(equalToConstant: 128),
+            jumpToBottomButton.heightAnchor.constraint(equalToConstant: 36)
+        ])
+    }
+
+    // 최신 메시지에서 멀어졌을 때만 버튼을 보인다 — 아래에 메시지가 5개 이상 남았거나 화면 높이보다 더 올라간 경우
+    private func updateJumpToBottomButton() {
+        let lastVisibleRow = tableView.indexPathsForVisibleRows?.last?.row ?? viewModel.messageItemList.count - 1
+        let itemsBelow = viewModel.messageItemList.count - 1 - lastVisibleRow
+        let remainingHeight = tableView.contentSize.height - tableView.contentOffset.y - tableView.bounds.height
+        let isVisible = itemsBelow > 0 && (itemsBelow > Self.jumpToBottomItemThreshold || remainingHeight > tableView.bounds.height)
+
+        guard isVisible != isJumpToBottomVisible else {
+            return
+        }
+        isJumpToBottomVisible = isVisible
+        jumpToBottomButton.isHidden = false
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction], animations: {
+            self.jumpToBottomButton.alpha = isVisible ? 1 : 0
+        }, completion: { _ in
+            self.jumpToBottomButton.isHidden = !self.isJumpToBottomVisible
+        })
+    }
+
+    @objc private func jumpToBottomClick() {
+        let lastRow = viewModel.messageItemList.count - 1
+
+        guard lastRow >= 0 else {
+            return
+        }
+        if let lastVisibleRow = tableView.indexPathsForVisibleRows?.last?.row, lastRow - lastVisibleRow > Self.smoothScrollItemCount {
+            tableView.scrollToRow(at: IndexPath(row: lastRow - Self.smoothScrollItemCount, section: 0), at: .bottom, animated: false)
+            tableView.layoutIfNeeded()
+        }
+        isJumpingToBottom = true
+        tableView.scrollToRow(at: IndexPath(row: lastRow, section: 0), at: .bottom, animated: true)
+    }
+
+    // 추정 높이 오차로 덜 내려갔을 수 있어 애니메이션이 끝나면 끝까지 맞춘다
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        guard isJumpingToBottom else {
+            return
+        }
+        isJumpingToBottom = false
+        if !viewModel.messageItemList.isEmpty {
+            tableView.scrollToRow(at: IndexPath(row: viewModel.messageItemList.count - 1, section: 0), at: .bottom, animated: false)
+        }
+    }
+
+    // 내려가는 도중 사용자가 직접 스크롤하면 그 위치를 존중한다
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        isJumpingToBottom = false
+    }
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        if viewModel.messageItemList.indices.contains(indexPath.row) {
+            rowHeights[viewModel.messageItemList[indexPath.row].key] = cell.bounds.height
+        }
+    }
+
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        guard viewModel.messageItemList.indices.contains(indexPath.row) else {
+            return tableView.estimatedRowHeight
+        }
+        return rowHeights[viewModel.messageItemList[indexPath.row].key] ?? tableView.estimatedRowHeight
     }
 
     @objc private func textFieldDidChange() {
@@ -108,8 +209,10 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                 }
                 self.tableView.reloadData()
                 if !messageItemList.isEmpty, messageItemList.last?.key != self.renderedLastKey {
-                    // 최초 로드/신규 메시지: 맨 아래로
-                    self.tableView.scrollToRow(at: IndexPath(row: messageItemList.count - 1, section: 0), at: .bottom, animated: false)
+                    // 최초 로드/신규 메시지: 맨 아래로. 지난 메시지를 읽는 중이면 내가 보낸 메시지일 때만 내려간다
+                    if !self.isJumpToBottomVisible || messageItemList.last?.value.from == self.viewModel.user?.uid {
+                        self.tableView.scrollToRow(at: IndexPath(row: messageItemList.count - 1, section: 0), at: .bottom, animated: false)
+                    }
                 } else if self.renderedCount > 0, messageItemList.first?.key != self.renderedFirstKey, messageItemList.count > self.renderedCount {
                     // 이전 페이지 로드: 기존 첫 메시지가 화면 위치를 유지하도록
                     self.tableView.scrollToRow(at: IndexPath(row: messageItemList.count - self.renderedCount, section: 0), at: .top, animated: false)
@@ -117,6 +220,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                 self.renderedFirstKey = messageItemList.first?.key
                 self.renderedLastKey = messageItemList.last?.key
                 self.renderedCount = messageItemList.count
+                self.updateJumpToBottomButton()
             }
             .store(in: &cancellables)
         viewModel.$message
@@ -191,6 +295,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         if scrollView.contentOffset.y < 50, !viewModel.isLoading, viewModel.hasRequestMore, !viewModel.messageItemList.isEmpty {
             viewModel.fetchMessageList()
         }
+        updateJumpToBottomButton()
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -205,10 +310,19 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         let messageItem = entries[indexPath.row].value
         let isMine = messageItem.from == PreferenceManager.shared.user?.uid
         // Android 규칙: 같은 발신자의 연속 메시지는 이름/아바타 생략 + 상단 여백 축소
-        let isContinuation = indexPath.row > 0 && entries[indexPath.row - 1].value.from == messageItem.from
+        let previousItem = indexPath.row > 0 ? entries[indexPath.row - 1].value : nil
+        // 그날의 첫 메시지 위에 날짜를 표시하고, 날짜가 바뀌면 이름/아바타를 다시 보여준다
+        let showsDate = previousItem.map { !Calendar.current.isDate($0.date, inSameDayAs: messageItem.date) } ?? true
+        let isContinuation = !showsDate && previousItem?.from == messageItem.from
 
-        cell.configure(item: messageItem, isMine: isMine, isContinuation: isContinuation)
+        cell.configure(item: messageItem, isMine: isMine, isContinuation: isContinuation, showsDate: showsDate)
         return cell
+    }
+}
+
+private extension MessageItem {
+    var date: Date {
+        return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
     }
 }
 
@@ -224,6 +338,13 @@ class ChatMessageTableViewCell: UITableViewCell {
 
     private let timeLabel = UILabel()
 
+    private let dateChipView = UIView()
+
+    private let dateLabel = UILabel()
+
+    // 날짜 칩의 위 여백 8 + 높이 23 + 아래 여백 4
+    private static let dateChipAreaHeight: CGFloat = 35
+
     private var topPaddingConstraint: NSLayoutConstraint!
 
     private var leftConstraints = [NSLayoutConstraint]()
@@ -234,6 +355,13 @@ class ChatMessageTableViewCell: UITableViewCell {
         let formatter = DateFormatter()
 
         formatter.dateFormat = "a h:mm"
+        return formatter
+    }()
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+
+        formatter.dateFormat = "yyyy.MM.dd"
         return formatter
     }()
 
@@ -267,6 +395,14 @@ class ChatMessageTableViewCell: UITableViewCell {
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
         timeLabel.font = .systemFont(ofSize: 10)
         timeLabel.textColor = .gray
+        dateChipView.translatesAutoresizingMaskIntoConstraints = false
+        dateChipView.backgroundColor = UIColor(white: 0, alpha: 0.08)
+        dateChipView.layer.cornerRadius = 11.5
+        dateLabel.translatesAutoresizingMaskIntoConstraints = false
+        dateLabel.font = .systemFont(ofSize: 12)
+        dateLabel.textColor = UIColor(white: 0, alpha: 0.6)
+        contentView.addSubview(dateChipView)
+        dateChipView.addSubview(dateLabel)
         contentView.addSubview(avatarImageView)
         contentView.addSubview(nameLabel)
         contentView.addSubview(bubbleView)
@@ -275,6 +411,12 @@ class ChatMessageTableViewCell: UITableViewCell {
         topPaddingConstraint = nameLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10)
         NSLayoutConstraint.activate([
             topPaddingConstraint,
+            dateChipView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
+            dateChipView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            dateChipView.heightAnchor.constraint(equalToConstant: 23),
+            dateLabel.leadingAnchor.constraint(equalTo: dateChipView.leadingAnchor, constant: 10),
+            dateLabel.trailingAnchor.constraint(equalTo: dateChipView.trailingAnchor, constant: -10),
+            dateLabel.centerYAnchor.constraint(equalTo: dateChipView.centerYAnchor),
             avatarImageView.topAnchor.constraint(equalTo: nameLabel.topAnchor),
             avatarImageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 5),
             avatarImageView.widthAnchor.constraint(equalToConstant: 41),
@@ -300,10 +442,12 @@ class ChatMessageTableViewCell: UITableViewCell {
         NSLayoutConstraint.activate(leftConstraints)
     }
 
-    func configure(item: MessageItem, isMine: Bool, isContinuation: Bool) {
+    func configure(item: MessageItem, isMine: Bool, isContinuation: Bool, showsDate: Bool) {
         messageLabel.text = item.message
         timeLabel.text = item.timestamp > 0 ? Self.timeFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(item.timestamp) / 1000)) : nil
-        topPaddingConstraint.constant = isContinuation ? 0 : 10
+        dateChipView.isHidden = !showsDate
+        dateLabel.text = showsDate ? Self.dateFormatter.string(from: item.date) : nil
+        topPaddingConstraint.constant = (isContinuation ? 0 : 10) + (showsDate ? Self.dateChipAreaHeight : 0)
         NSLayoutConstraint.deactivate(leftConstraints + rightConstraints)
         NSLayoutConstraint.activate(isMine ? rightConstraints : leftConstraints)
         if isMine {
