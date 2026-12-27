@@ -101,7 +101,7 @@ class GroupInfoViewController: UIViewController {
         view.addSubview(requestButton)
         view.addSubview(buttonDividerView)
         view.addSubview(closeButton)
-        groupImageView.loadImage(viewModel.groupItem.image, placeholder: UIImage(named: "knu_minigroup"))
+        groupImageView.loadImage(viewModel.groupItem.image, emptyImage: UIImage(named: "knu_minigroup"))
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),

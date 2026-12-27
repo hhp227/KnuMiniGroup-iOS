@@ -15,9 +15,14 @@ class ImageLoader {
     private init() {
     }
 
-    func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage? = nil) {
+    // placeholder: 로딩중·로딩 실패 시 보여줄 이미지, emptyImage: 등록된 이미지가 없을(URL이 빈) 때 보여줄 이미지
+    func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage?, emptyImage: UIImage? = nil) {
+        guard let urlString = urlString, !urlString.isEmpty else {
+            imageView.image = emptyImage ?? placeholder
+            return
+        }
         imageView.image = placeholder
-        guard let urlString = urlString, let url = URL(string: urlString) else {
+        guard let url = URL(string: urlString) else {
             return
         }
         if let cached = cache.object(forKey: urlString as NSString) {
@@ -37,7 +42,7 @@ class ImageLoader {
 }
 
 extension UIImageView {
-    func loadImage(_ urlString: String?, placeholder: UIImage? = nil) {
-        ImageLoader.shared.load(urlString, into: self, placeholder: placeholder)
+    func loadImage(_ urlString: String?, placeholder: UIImage? = UIImage(named: "image_placeholder"), emptyImage: UIImage? = nil) {
+        ImageLoader.shared.load(urlString, into: self, placeholder: placeholder, emptyImage: emptyImage)
     }
 }

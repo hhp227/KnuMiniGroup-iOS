@@ -142,7 +142,7 @@ class Tab4ViewController: TabViewController {
         avatarImageView.backgroundColor = .profileBg
         avatarImageView.image = UIImage(named: "profile_img_square")
         if let uid = viewModel.user?.uid {
-            avatarImageView.loadImage(EndPoint.USER_IMAGE.replacingOccurrences(of: "{UID}", with: uid))
+            avatarImageView.loadImage(EndPoint.USER_IMAGE.replacingOccurrences(of: "{UID}", with: uid), placeholder: UIImage(named: "profile_img_square"))
         }
         nameLabel.text = viewModel.user?.name
         nameLabel.font = .boldSystemFont(ofSize: 15)

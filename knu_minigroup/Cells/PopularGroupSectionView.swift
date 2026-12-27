@@ -195,6 +195,6 @@ private class PopularGroupCell: UICollectionViewCell {
 
     func bind(_ groupItem: GroupItem) {
         nameLabel.text = groupItem.name
-        groupImageView.loadImage(groupItem.image, placeholder: UIImage(named: "knu_minigroup"))
+        groupImageView.loadImage(groupItem.image, emptyImage: UIImage(named: "knu_minigroup"))
     }
 }

@@ -84,6 +84,6 @@ class GroupTableViewCell: UITableViewCell {
         setupViews()
         nameLabel.text = groupItem.name
         infoLabel.text = groupItem.info ?? "가입방식: \(groupItem.joinType == "0" ? "자동 승인" : "운영자 승인 확인")"
-        thumbImageView.loadImage(groupItem.image, placeholder: UIImage(named: "knu_minigroup"))
+        thumbImageView.loadImage(groupItem.image, emptyImage: UIImage(named: "knu_minigroup"))
     }
 }
