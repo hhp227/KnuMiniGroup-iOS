@@ -85,6 +85,7 @@
 		4173F01A3AEFD8429F0D2F3E /* DCShuttleScheduleViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB4DFFF23CCD8DC5EB85BC7B /* DCShuttleScheduleViewModel.swift */; };
 		51FD70AE45D0EDD05EBD5F74 /* DateUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AB5D72F7F8C00687934D644 /* DateUtil.swift */; };
 		C1D2E3F4A5B60011002211BB /* StorageCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */; };
+		C1D2E3F4A5B60013002211BB /* NetworkStatusBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */; };
 		C1D2E3F4A5B60012002211BB /* ReportHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60012002211AA /* ReportHelper.swift */; };
 		57B2AA69D513402B78D77EF2 /* PreferenceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B8B76C5264C1904FFEA6473 /* PreferenceManager.swift */; };
 		580B2BBCC3580930263689A6 /* ChatRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7714BD956B9C408B8C989DA2 /* ChatRemoteDataSource.swift */; };
@@ -206,6 +207,7 @@
 		5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeItem.swift; sourceTree = "<group>"; };
 		5AB5D72F7F8C00687934D644 /* DateUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateUtil.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageCleaner.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStatusBanner.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60012002211AA /* ReportHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportHelper.swift; sourceTree = "<group>"; };
 		5AECCC7961F63825C00D4192 /* MessageItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageItem.swift; sourceTree = "<group>"; };
 		663C23E809DD661625FE9AE1 /* Tab1ViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tab1ViewModel.swift; sourceTree = "<group>"; };
@@ -271,6 +273,7 @@
 				985E695DEF77385EC48787F3 /* UIViewToast.swift */,
 				C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */,
 				C1D2E3F4A5B60012002211AA /* ReportHelper.swift */,
+				C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */,
 			);
 			path = Helper;
 			sourceTree = "<group>";
@@ -588,6 +591,7 @@
 				51FD70AE45D0EDD05EBD5F74 /* DateUtil.swift in Sources */,
 				C1D2E3F4A5B60011002211BB /* StorageCleaner.swift in Sources */,
 				C1D2E3F4A5B60012002211BB /* ReportHelper.swift in Sources */,
+				C1D2E3F4A5B60013002211BB /* NetworkStatusBanner.swift in Sources */,
 				89EBCAA232D85109763F7541 /* HttpClient.swift in Sources */,
 				CAFAC2D3BFB0F95C1DDD31B5 /* HtmlUtil.swift in Sources */,
 				73F8245D25731CF6DA8917DD /* ImageLoader.swift in Sources */,
