@@ -31,6 +31,14 @@ Android 앱과 같은 Firebase 프로젝트(**hhp227-ed727**)에 iOS 앱을 등�
 plist가 없으면 앱은 실행되지만 Firebase 기능(로그인/소모임/게시판/채팅)이 동작하지 않는다
 (AppDelegate에서 plist 존재시에만 `FirebaseApp.configure()` 호출).
 
+## 푸시 알림
+
+알림 저장과 푸시 발송은 서버(`Minigroup/Firebase`의 Cloud Functions)가 하고, 앱은 `Notifications/{uid}`를 읽는다.
+푸시를 받으려면 다음이 필요하다 (없어도 앱의 알림 화면은 동작한다).
+
+1. Apple Developer → Keys에서 APNs 키(.p8)를 만들어 Firebase Console → 프로젝트 설정 → 클라우드 메시징에 등록
+2. Xcode → Signing & Capabilities에서 Push Notifications가 켜져 있는지 확인 (`knu_minigroup.entitlements`)
+
 ## 로그인
 
 Android와 동일: KNU 통합로그인(knusso) 시도 후 성공하면 Firebase Auth(`아이디@knu.ac.kr`)로

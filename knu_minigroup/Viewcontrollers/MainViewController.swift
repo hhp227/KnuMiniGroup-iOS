@@ -26,6 +26,12 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
 
     private let viewModel = MainViewModel()
 
+    private let notificationViewModel = NotificationViewModel()
+
+    private let notificationButton = UIButton(type: .system)
+
+    private let notificationBadgeView = UIView()
+
     private var cancellables = Set<AnyCancellable>()
 
     override func viewDidLoad() {
@@ -35,10 +41,12 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         collectionView.dataSource = self
 
         setupTabBar()
+        setupNotificationButton()
         setupCollectionView()
         collectionView.register(MainCollectionReusableView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "GroupCollectionViewHeader")
         addRefreshControl()
         observeViewModel()
+        notificationViewModel.observeNotifications()
         viewModel.fetchGroupList()
     }
 
@@ -100,6 +108,33 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         }
     }
 
+    // Android 툴바 우측 알림 아이콘(notification_action_view) 대응 — 안 읽은 알림이 있으면 채운 종 + 점
+    private func setupNotificationButton() {
+        notificationButton.accessibilityLabel = "알림"
+        notificationButton.tintColor = .white
+        notificationButton.addTarget(self, action: #selector(notificationButtonClick), for: .touchUpInside)
+        notificationBadgeView.translatesAutoresizingMaskIntoConstraints = false
+        notificationBadgeView.backgroundColor = .systemYellow
+        notificationBadgeView.layer.cornerRadius = 5
+        notificationBadgeView.layer.borderWidth = 1
+        notificationBadgeView.layer.borderColor = UIColor.colorPrimary.cgColor
+        notificationBadgeView.isUserInteractionEnabled = false
+        notificationButton.addSubview(notificationBadgeView)
+        NSLayoutConstraint.activate([
+            notificationButton.widthAnchor.constraint(equalToConstant: 44),
+            notificationButton.heightAnchor.constraint(equalToConstant: 44),
+            notificationBadgeView.widthAnchor.constraint(equalToConstant: 10),
+            notificationBadgeView.heightAnchor.constraint(equalToConstant: 10),
+            notificationBadgeView.centerXAnchor.constraint(equalTo: notificationButton.centerXAnchor, constant: 8),
+            notificationBadgeView.centerYAnchor.constraint(equalTo: notificationButton.centerYAnchor, constant: -8)
+        ])
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: notificationButton)
+    }
+
+    @objc private func notificationButtonClick() {
+        navigationController?.pushViewController(NotificationViewController(), animated: true)
+    }
+
     // 글리프를 offset만큼 올린 이미지 생성 — 캔버스를 아래로 offset*2 늘리고 원본을 상단에 그린다
     private func raisedImage(_ image: UIImage?, by offset: CGFloat) -> UIImage? {
         guard let image = image else {
@@ -124,6 +159,16 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
     }
 
     private func observeViewModel() {
+        notificationViewModel.$notificationItemList
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notificationItemList in
+                let hasUnread = notificationItemList.contains { !$0.value.read }
+
+                self?.notificationButton.setImage(UIImage(systemName: hasUnread ? "bell.fill" : "bell"), for: .normal)
+                self?.notificationButton.accessibilityValue = hasUnread ? "읽지 않은 알림 있음" : nil
+                self?.notificationBadgeView.isHidden = !hasUnread
+            }
+            .store(in: &cancellables)
         viewModel.$groupItemList
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in

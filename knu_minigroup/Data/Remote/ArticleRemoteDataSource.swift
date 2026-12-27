@@ -68,6 +68,8 @@ class ArticleRemoteDataSource {
         databaseReference.child(groupKey).child(articleKey).observeSingleEvent(of: .value, with: { dataSnapshot in
             if let value = ArticleItem(dictionary: dataSnapshot.value as? [String: Any]) {
                 callback(.success(value))
+            } else {
+                callback(.failure(AppError(message: "삭제된 게시글입니다.")))
             }
         }, withCancel: { error in
             callback(.failure(error))

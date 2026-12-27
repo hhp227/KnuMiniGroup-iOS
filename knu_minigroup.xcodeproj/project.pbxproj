@@ -76,6 +76,7 @@
 		2A86078F965EADD257F97944 /* RequestViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6CC0603FFF76F51E4D45EA7 /* RequestViewModel.swift */; };
 		2C5D0DA078AEEA632AC1543C /* FirebaseDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = AA10FB0000000000000000F3 /* FirebaseDatabase */; };
 		2C5D0DA078AEEA632AC1544D /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = AA10FB0000000000000000F4 /* FirebaseStorage */; };
+		C1D2E3F4A5B60022002211BB /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = AA10FB0000000000000000F5 /* FirebaseMessaging */; };
 		AA10FB0000000000000000F7 /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA10FB0000000000000000F6 /* Toast.swift */; };
 		327F1AA6EF0A3D3A68F4B811 /* ReplyRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AC636C8901E50D67DB40DAE /* ReplyRepository.swift */; };
 		32DD6724B03AD110D062F410 /* Tab1ViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663C23E809DD661625FE9AE1 /* Tab1ViewModel.swift */; };
@@ -85,6 +86,13 @@
 		4173F01A3AEFD8429F0D2F3E /* DCShuttleScheduleViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB4DFFF23CCD8DC5EB85BC7B /* DCShuttleScheduleViewModel.swift */; };
 		51FD70AE45D0EDD05EBD5F74 /* DateUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AB5D72F7F8C00687934D644 /* DateUtil.swift */; };
 		C1D2E3F4A5B60011002211BB /* StorageCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */; };
+		C1D2E3F4A5B60014002211BB /* NotificationItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60014002211AA /* NotificationItem.swift */; };
+		C1D2E3F4A5B60015002211BB /* NotificationRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60015002211AA /* NotificationRemoteDataSource.swift */; };
+		C1D2E3F4A5B60016002211BB /* NotificationRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */; };
+		C1D2E3F4A5B60017002211BB /* NotificationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */; };
+		C1D2E3F4A5B60018002211BB /* NotificationTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */; };
+		C1D2E3F4A5B60019002211BB /* NotificationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60019002211AA /* NotificationViewController.swift */; };
+		C1D2E3F4A5B60020002211BB /* NotificationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60020002211AA /* NotificationHelper.swift */; };
 		C1D2E3F4A5B60013002211BB /* NetworkStatusBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */; };
 		C1D2E3F4A5B60012002211BB /* ReportHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60012002211AA /* ReportHelper.swift */; };
 		57B2AA69D513402B78D77EF2 /* PreferenceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B8B76C5264C1904FFEA6473 /* PreferenceManager.swift */; };
@@ -175,6 +183,7 @@
 		0AA26C0424F22B9600FA4D5A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		0AA26C0624F22B9700FA4D5A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0AA26C0924F22B9700FA4D5A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		C1D2E3F4A5B60021002211AA /* knu_minigroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = knu_minigroup.entitlements; sourceTree = "<group>"; };
 		0AA26C0B24F22B9700FA4D5A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		0AAD5B05251A533F00B77FDA /* MainCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainCollectionViewCell.swift; sourceTree = "<group>"; };
 		0AAD5B07251A57A400B77FDA /* MainCollectionReusableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainCollectionReusableView.swift; sourceTree = "<group>"; };
@@ -207,6 +216,13 @@
 		5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeItem.swift; sourceTree = "<group>"; };
 		5AB5D72F7F8C00687934D644 /* DateUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateUtil.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageCleaner.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60014002211AA /* NotificationItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationItem.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60015002211AA /* NotificationRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRemoteDataSource.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRepository.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationViewModel.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTableViewCell.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B60019002211AA /* NotificationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationViewController.swift; path = knu_minigroup/Viewcontrollers/NotificationViewController.swift; sourceTree = SOURCE_ROOT; };
+		C1D2E3F4A5B60020002211AA /* NotificationHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationHelper.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStatusBanner.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60012002211AA /* ReportHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportHelper.swift; sourceTree = "<group>"; };
 		5AECCC7961F63825C00D4192 /* MessageItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageItem.swift; sourceTree = "<group>"; };
@@ -255,6 +271,7 @@
 				7E3632BA047B562EC3321438 /* FirebaseAuth in Frameworks */,
 				2C5D0DA078AEEA632AC1543C /* FirebaseDatabase in Frameworks */,
 				2C5D0DA078AEEA632AC1544D /* FirebaseStorage in Frameworks */,
+				C1D2E3F4A5B60022002211BB /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -274,6 +291,7 @@
 				C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */,
 				C1D2E3F4A5B60012002211AA /* ReportHelper.swift */,
 				C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */,
+				C1D2E3F4A5B60020002211AA /* NotificationHelper.swift */,
 			);
 			path = Helper;
 			sourceTree = "<group>";
@@ -326,6 +344,7 @@
 				0A3169DA2628885E00737A51 /* GroupItem.swift */,
 				0A3169DD26288B6200737A51 /* ArticleItem.swift */,
 				0AD204D0265D481F00D24E66 /* ReplyItem.swift */,
+				C1D2E3F4A5B60014002211AA /* NotificationItem.swift */,
 				0A5714B828E34666004FABC1 /* WriteItem.swift */,
 			);
 			path = Dto;
@@ -341,6 +360,7 @@
 				0A5D0F6A250E5F47008376EC /* DrawerViewController.swift */,
 				0AF3F4BA2517940F0005D5E3 /* FindViewController.swift */,
 				0AF3F4BC2517A7270005D5E3 /* RequestViewController.swift */,
+				C1D2E3F4A5B60019002211AA /* NotificationViewController.swift */,
 				0A03AEA32519083F00677BDF /* CreateViewController.swift */,
 				0A211A5B2533745F00937FEF /* TabHostViewController.swift */,
 				0A21862E257924B700ACD350 /* Tab1ViewController.swift */,
@@ -391,6 +411,7 @@
 				0AA26C0624F22B9700FA4D5A /* Assets.xcassets */,
 				0AA26C0824F22B9700FA4D5A /* LaunchScreen.storyboard */,
 				0AA26C0B24F22B9700FA4D5A /* Info.plist */,
+				C1D2E3F4A5B60021002211AA /* knu_minigroup.entitlements */,
 				0AF5EB0630037F7200EC9609 /* GoogleService-Info.plist */,
 			);
 			path = knu_minigroup;
@@ -405,6 +426,7 @@
 				0A0D92862619890300F1CBDE /* ImageTableViewCell.swift */,
 				0A1CFD34261F506E0069FB70 /* ArticleCollectionViewCell.swift */,
 				0A3169D62628805E00737A51 /* GroupTableViewCell.swift */,
+				C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */,
 				0A414F142631D9460023B3D8 /* MemberCollectionViewCell.swift */,
 				0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */,
 				0A159D4826653F3D00452ACA /* ReplyCollectionViewCell.swift */,
@@ -442,6 +464,7 @@
 				19CE24750CB809B10D0DE754 /* CreateArticleViewModel.swift */,
 				2413D07068E3ED9B6D74DAA3 /* UpdateReplyViewModel.swift */,
 				44E2F1AF96D0479EF885B2E3 /* ChatViewModel.swift */,
+				C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */,
 				4C73F14770B3A966B215D3D7 /* StudentMealViewModel.swift */,
 				7A36F27ADB20AC0C45B76502 /* BTLDormMealViewModel.swift */,
 				B70925F1ACB51E981F0FD419 /* MockTimeTableViewModel.swift */,
@@ -461,6 +484,7 @@
 				0BCE43E0DC5BD1223292D581 /* ChatRepository.swift */,
 				F3AA95CB29C912A7913A7468 /* GroupRepository.swift */,
 				1AC636C8901E50D67DB40DAE /* ReplyRepository.swift */,
+				C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */,
 				B1DE280896B9AB584C2094A6 /* UserRepository.swift */,
 				8CF8F0FCE3543477C422A14C /* MealRepository.swift */,
 				4607FABCD50956A0F2D16AAC /* ScheduleRepository.swift */,
@@ -479,6 +503,7 @@
 				7714BD956B9C408B8C989DA2 /* ChatRemoteDataSource.swift */,
 				D265436C4E4164BF2FD3AD98 /* GroupRemoteDataSource.swift */,
 				4BC77881D9E1EFB61F01F104 /* ReplyRemoteDataSource.swift */,
+				C1D2E3F4A5B60015002211AA /* NotificationRemoteDataSource.swift */,
 				1ECA04F5B8929C4690F2C227 /* UserRemoteDataSource.swift */,
 				935471D27764826E7E40B857 /* MealRemoteDataSource.swift */,
 				3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */,
@@ -524,6 +549,7 @@
 				AA10FB0000000000000000F2 /* FirebaseAuth */,
 				AA10FB0000000000000000F3 /* FirebaseDatabase */,
 				AA10FB0000000000000000F4 /* FirebaseStorage */,
+				AA10FB0000000000000000F5 /* FirebaseMessaging */,
 			);
 			productName = knu_minigroup;
 			productReference = 0AA26BFA24F22B9600FA4D5A /* knu_minigroup.app */;
@@ -592,6 +618,13 @@
 				C1D2E3F4A5B60011002211BB /* StorageCleaner.swift in Sources */,
 				C1D2E3F4A5B60012002211BB /* ReportHelper.swift in Sources */,
 				C1D2E3F4A5B60013002211BB /* NetworkStatusBanner.swift in Sources */,
+				C1D2E3F4A5B60020002211BB /* NotificationHelper.swift in Sources */,
+				C1D2E3F4A5B60019002211BB /* NotificationViewController.swift in Sources */,
+				C1D2E3F4A5B60018002211BB /* NotificationTableViewCell.swift in Sources */,
+				C1D2E3F4A5B60017002211BB /* NotificationViewModel.swift in Sources */,
+				C1D2E3F4A5B60016002211BB /* NotificationRepository.swift in Sources */,
+				C1D2E3F4A5B60015002211BB /* NotificationRemoteDataSource.swift in Sources */,
+				C1D2E3F4A5B60014002211BB /* NotificationItem.swift in Sources */,
 				89EBCAA232D85109763F7541 /* HttpClient.swift in Sources */,
 				CAFAC2D3BFB0F95C1DDD31B5 /* HtmlUtil.swift in Sources */,
 				73F8245D25731CF6DA8917DD /* ImageLoader.swift in Sources */,
@@ -838,6 +871,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = knu_minigroup/knu_minigroup.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = W345THX6Y6;
@@ -859,6 +893,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = knu_minigroup/knu_minigroup.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = W345THX6Y6;
@@ -925,6 +960,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA10FB0000000000000000F1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseStorage;
+		};
+		AA10FB0000000000000000F5 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA10FB0000000000000000F1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

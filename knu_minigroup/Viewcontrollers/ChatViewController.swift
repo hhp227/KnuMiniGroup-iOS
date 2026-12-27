@@ -63,9 +63,20 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         setupViews()
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
         view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler)))
         observeViewModel()
         viewModel.fetchMessageList()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        viewModel.enterChatRoom()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        viewModel.leaveChatRoom()
     }
 
     private func setupViews() {
@@ -236,6 +247,14 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     @objc private func willEnterForeground() {
         viewModel.retryInitialPageIfNeeded()
+        // 다른 화면에 가려져 있을 때는 채팅방을 보고 있는 것이 아니다
+        if viewIfLoaded?.window != nil {
+            viewModel.enterChatRoom()
+        }
+    }
+
+    @objc private func didEnterBackground() {
+        viewModel.leaveChatRoom()
     }
 
     @objc func keyboardWillChangeFrame(_ notification: Notification) {

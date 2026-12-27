@@ -82,6 +82,7 @@ class AuthRepository {
     }
 
     func logout() {
+        NotificationHelper.shared.unregister()
         remote.signOut()
         local.clearUser()
     }

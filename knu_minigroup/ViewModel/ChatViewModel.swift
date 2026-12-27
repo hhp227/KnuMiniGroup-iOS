@@ -29,6 +29,8 @@ class ChatViewModel {
 
     private let chatRepository = ChatRepository()
 
+    private let notificationRepository = NotificationRepository()
+
     private let preferenceManager = PreferenceManager.shared
 
     var user: User? {
@@ -42,6 +44,20 @@ class ChatViewModel {
 
     deinit {
         chatRepository.removeMessageObserver()
+        notificationRepository.removeObserver()
+    }
+
+    // 채팅방이 보이는 동안 이 방의 알림을 읽음으로 유지하고 푸시를 표시하지 않는다
+    func enterChatRoom() {
+        if let uid = user?.uid {
+            NotificationHelper.shared.enterChatRoom(receiver)
+            notificationRepository.keepAsRead(uid: uid, key: NotificationHelper.chatKey(receiver: receiver))
+        }
+    }
+
+    func leaveChatRoom() {
+        NotificationHelper.shared.leaveChatRoom(receiver)
+        notificationRepository.removeObserver()
     }
 
     func fetchMessageList() {

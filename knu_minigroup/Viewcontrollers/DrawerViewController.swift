@@ -21,12 +21,39 @@ class DrawerViewController: UITableViewController {
     // "chair"는 iOS 16(SF Symbols 4)부터라 iOS 15에선 미표시 — 도서관 좌석은 studentdesk 사용
     var menuIcons = ["house", "doc.text", "clock", "studentdesk", "bus", "fork.knife", "rectangle.portrait.and.arrow.right"]
 
+    private var cancellables = Set<AnyCancellable>()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         // Android DrawerLayout처럼 헤더의 레드 배경이 상태바 뒤 최상단까지 차도록
         tableView.contentInsetAdjustmentBehavior = .never
         // iOS 15가 섹션 헤더 위에 넣는 기본 패딩 제거 — 프로필 헤더 위 흰 띠의 원인
         tableView.sectionHeaderTopPadding = 0
+        // 드로어는 로그인한 동안 항상 있으므로 어느 메뉴를 보고 있든 여기에서 푸시를 처리한다
+        NotificationHelper.shared.register()
+        NotificationHelper.shared.$pushedNotification
+            .delay(for: .seconds(0.5), scheduler: DispatchQueue.main) // 화면 전환이 끝난 뒤에 연다
+            .sink { [weak self] _ in
+                self?.presentPushedNotification()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func presentPushedNotification() {
+        guard var topViewController = view.window?.rootViewController, let entry = NotificationHelper.shared.takePushedNotification() else {
+            return
+        }
+        while let presentedViewController = topViewController.presentedViewController, !presentedViewController.isBeingDismissed {
+            topViewController = presentedViewController
+        }
+        let notificationViewController = NotificationViewController()
+        let navigationController = UINavigationController(rootViewController: notificationViewController)
+
+        notificationViewController.showsCloseButton = true
+        navigationController.modalPresentationStyle = .fullScreen
+        topViewController.present(navigationController, animated: true) {
+            notificationViewController.openNotification(key: entry.key, notificationItem: entry.value)
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
