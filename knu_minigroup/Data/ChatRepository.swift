@@ -26,6 +26,18 @@ class ChatRepository {
         chatRemoteDataSource.removeMessageObserver()
     }
 
+    func observeReadStatus(currentUserUid: String, receiver: String, isGroupChat: Bool, onChange: @escaping (ReadStatus) -> Void) {
+        chatRemoteDataSource.observeReadStatus(currentUserUid: currentUserUid, receiver: receiver, isGroupChat: isGroupChat, onChange: onChange)
+    }
+
+    func removeReadStatusObserver() {
+        chatRemoteDataSource.removeReadStatusObserver()
+    }
+
+    func markAsRead(currentUserUid: String, receiver: String, isGroupChat: Bool, messageKey: String) {
+        chatRemoteDataSource.markAsRead(currentUserUid: currentUserUid, receiver: receiver, isGroupChat: isGroupChat, messageKey: messageKey)
+    }
+
     func sendMessage(user: User, receiver: String, isGroupChat: Bool, text: String) {
         chatRemoteDataSource.sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, text: text)
     }

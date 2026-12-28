@@ -20,4 +20,7 @@ struct ChatRoomItem {
     let message: String?
 
     let timestamp: Int64
+
+    // 내가 아직 읽지 않은 메시지 수
+    var unreadCount = 0
 }

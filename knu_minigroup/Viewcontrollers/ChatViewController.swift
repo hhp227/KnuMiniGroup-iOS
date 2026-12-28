@@ -191,7 +191,14 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
         if viewModel.messageItemList.indices.contains(indexPath.row) {
             rowHeights[viewModel.messageItemList[indexPath.row].key] = cell.bounds.height
+            updateUnreadCount(cell, row: indexPath.row)
         }
+    }
+
+    private func updateUnreadCount(_ cell: UITableViewCell, row: Int) {
+        let entry = viewModel.messageItemList[row]
+
+        (cell as? ChatMessageTableViewCell)?.setUnreadCount(viewModel.unreadCount(key: entry.key, messageItem: entry.value))
     }
 
     func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
@@ -233,6 +240,19 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                 self.renderedLastKey = messageItemList.last?.key
                 self.renderedCount = messageItemList.count
                 self.updateJumpToBottomButton()
+            }
+            .store(in: &cancellables)
+        // 행 높이는 그대로이므로 보이는 셀의 숫자만 바꾼다. 나머지는 화면에 나올 때(willDisplay) 채운다
+        viewModel.$readStatus
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                if let self = self {
+                    for indexPath in self.tableView.indexPathsForVisibleRows ?? [] where self.viewModel.messageItemList.indices.contains(indexPath.row) {
+                        if let cell = self.tableView.cellForRow(at: indexPath) {
+                            self.updateUnreadCount(cell, row: indexPath.row)
+                        }
+                    }
+                }
             }
             .store(in: &cancellables)
         viewModel.$isLeft
@@ -386,6 +406,8 @@ class ChatMessageTableViewCell: UITableViewCell {
 
     private let timeLabel = UILabel()
 
+    private let unreadCountLabel = UILabel()
+
     private let dateChipView = UIView()
 
     private let dateLabel = UILabel()
@@ -443,6 +465,9 @@ class ChatMessageTableViewCell: UITableViewCell {
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
         timeLabel.font = .systemFont(ofSize: 10)
         timeLabel.textColor = .gray
+        unreadCountLabel.translatesAutoresizingMaskIntoConstraints = false
+        unreadCountLabel.font = .boldSystemFont(ofSize: 10)
+        unreadCountLabel.textColor = .colorPrimary
         dateChipView.translatesAutoresizingMaskIntoConstraints = false
         dateChipView.backgroundColor = UIColor(white: 0, alpha: 0.08)
         dateChipView.layer.cornerRadius = 11.5
@@ -455,6 +480,7 @@ class ChatMessageTableViewCell: UITableViewCell {
         contentView.addSubview(nameLabel)
         contentView.addSubview(bubbleView)
         contentView.addSubview(timeLabel)
+        contentView.addSubview(unreadCountLabel)
         bubbleView.addSubview(messageLabel)
         topPaddingConstraint = nameLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10)
         NSLayoutConstraint.activate([
@@ -477,17 +503,25 @@ class ChatMessageTableViewCell: UITableViewCell {
             messageLabel.leadingAnchor.constraint(equalTo: bubbleView.leadingAnchor, constant: 9),
             messageLabel.trailingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: -9),
             messageLabel.bottomAnchor.constraint(equalTo: bubbleView.bottomAnchor, constant: -9),
-            timeLabel.bottomAnchor.constraint(equalTo: bubbleView.bottomAnchor)
+            timeLabel.bottomAnchor.constraint(equalTo: bubbleView.bottomAnchor),
+            unreadCountLabel.bottomAnchor.constraint(equalTo: timeLabel.topAnchor)
         ])
         leftConstraints = [
             bubbleView.leadingAnchor.constraint(equalTo: avatarImageView.trailingAnchor, constant: 8),
-            timeLabel.leadingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: 4)
+            timeLabel.leadingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: 4),
+            unreadCountLabel.leadingAnchor.constraint(equalTo: timeLabel.leadingAnchor)
         ]
         rightConstraints = [
             bubbleView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -5),
-            timeLabel.trailingAnchor.constraint(equalTo: bubbleView.leadingAnchor, constant: -4)
+            timeLabel.trailingAnchor.constraint(equalTo: bubbleView.leadingAnchor, constant: -4),
+            unreadCountLabel.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor)
         ]
         NSLayoutConstraint.activate(leftConstraints)
+    }
+
+    // 안 읽은 사람 수. 모두 읽었으면 비운다
+    func setUnreadCount(_ count: Int) {
+        unreadCountLabel.text = count > 0 ? String(count) : nil
     }
 
     func configure(item: MessageItem, isMine: Bool, isContinuation: Bool, showsDate: Bool) {

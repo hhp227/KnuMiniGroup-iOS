@@ -16,6 +16,10 @@ class ChatRoomTableViewCell: UITableViewCell {
 
     private let messageLabel = UILabel()
 
+    private let unreadCountLabel = UILabel()
+
+    private var unreadCountWidthConstraint: NSLayoutConstraint!
+
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setupViews()
@@ -38,10 +42,17 @@ class ChatRoomTableViewCell: UITableViewCell {
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         messageLabel.font = .systemFont(ofSize: 14)
         messageLabel.textColor = UIColor(white: 0.4, alpha: 1)
-        [roomImageView, nameLabel, timeLabel, messageLabel].forEach {
+        unreadCountLabel.font = .boldSystemFont(ofSize: 11)
+        unreadCountLabel.textColor = .white
+        unreadCountLabel.textAlignment = .center
+        unreadCountLabel.backgroundColor = .colorPrimary
+        unreadCountLabel.layer.cornerRadius = 10
+        unreadCountLabel.clipsToBounds = true
+        [roomImageView, nameLabel, timeLabel, messageLabel, unreadCountLabel].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             contentView.addSubview($0)
         }
+        unreadCountWidthConstraint = unreadCountLabel.widthAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
             roomImageView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 16),
             roomImageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
@@ -55,7 +66,11 @@ class ChatRoomTableViewCell: UITableViewCell {
             timeLabel.firstBaselineAnchor.constraint(equalTo: nameLabel.firstBaselineAnchor),
             messageLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 4),
             messageLabel.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
-            messageLabel.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor),
+            messageLabel.trailingAnchor.constraint(equalTo: unreadCountLabel.leadingAnchor, constant: -8),
+            unreadCountLabel.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor),
+            unreadCountLabel.centerYAnchor.constraint(equalTo: messageLabel.centerYAnchor),
+            unreadCountLabel.heightAnchor.constraint(equalToConstant: 20),
+            unreadCountWidthConstraint,
             messageLabel.bottomAnchor.constraint(lessThanOrEqualTo: contentView.bottomAnchor, constant: -16)
         ])
     }
@@ -70,6 +85,8 @@ class ChatRoomTableViewCell: UITableViewCell {
         }
         nameLabel.text = chatRoomItem.name
         timeLabel.text = chatRoomItem.timestamp > 0 ? DateUtil.getPeriodTime(chatRoomItem.timestamp) : nil
+        unreadCountLabel.text = chatRoomItem.unreadCount > 99 ? "99+" : String(chatRoomItem.unreadCount)
+        unreadCountWidthConstraint.constant = chatRoomItem.unreadCount > 0 ? max(20, unreadCountLabel.intrinsicContentSize.width + 12) : 0
         messageLabel.text = chatRoomItem.message ?? "아직 메시지가 없습니다."
     }
 }

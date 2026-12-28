@@ -91,6 +91,7 @@
 		C1D2E3F4A5B60014002211BB /* NotificationItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60014002211AA /* NotificationItem.swift */; };
 		C1D2E3F4A5B600310022AABB /* RecentArticleItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600310022AAAA /* RecentArticleItem.swift */; };
 		C1D2E3F4A5B600350022AABB /* ChatRoomItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600350022AAAA /* ChatRoomItem.swift */; };
+		C1D2E3F4A5B600440022AABB /* ReadStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600440022AAAA /* ReadStatus.swift */; };
 		C1D2E3F4A5B60015002211BB /* NotificationRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60015002211AA /* NotificationRemoteDataSource.swift */; };
 		C1D2E3F4A5B60016002211BB /* NotificationRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */; };
 		C1D2E3F4A5B60017002211BB /* NotificationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */; };
@@ -229,6 +230,7 @@
 		C1D2E3F4A5B60014002211AA /* NotificationItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationItem.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600310022AAAA /* RecentArticleItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentArticleItem.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600350022AAAA /* ChatRoomItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatRoomItem.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B600440022AAAA /* ReadStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadStatus.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60015002211AA /* NotificationRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRemoteDataSource.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRepository.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationViewModel.swift; sourceTree = "<group>"; };
@@ -363,6 +365,7 @@
 				C1D2E3F4A5B60014002211AA /* NotificationItem.swift */,
 				C1D2E3F4A5B600310022AAAA /* RecentArticleItem.swift */,
 				C1D2E3F4A5B600350022AAAA /* ChatRoomItem.swift */,
+				C1D2E3F4A5B600440022AAAA /* ReadStatus.swift */,
 				0A5714B828E34666004FABC1 /* WriteItem.swift */,
 			);
 			path = Dto;
@@ -655,6 +658,7 @@
 				C1D2E3F4A5B60014002211BB /* NotificationItem.swift in Sources */,
 				C1D2E3F4A5B600310022AABB /* RecentArticleItem.swift in Sources */,
 				C1D2E3F4A5B600350022AABB /* ChatRoomItem.swift in Sources */,
+				C1D2E3F4A5B600440022AABB /* ReadStatus.swift in Sources */,
 				89EBCAA232D85109763F7541 /* HttpClient.swift in Sources */,
 				CAFAC2D3BFB0F95C1DDD31B5 /* HtmlUtil.swift in Sources */,
 				73F8245D25731CF6DA8917DD /* ImageLoader.swift in Sources */,

@@ -19,6 +19,8 @@ class ChatViewModel {
 
     @Published private(set) var isLeft = false
 
+    @Published private(set) var readStatus: ReadStatus?
+
     let receiver: String
 
     let isGroupChat: Bool
@@ -28,6 +30,11 @@ class ChatViewModel {
     private var cursor: String?
 
     private var isInitialPageLoaded = false
+
+    // 채팅방이 화면에 보이는 동안에만 읽은 것으로 처리한다
+    private var isReading = false
+
+    private var lastReadKey: String?
 
     private let chatRepository = ChatRepository()
 
@@ -42,15 +49,21 @@ class ChatViewModel {
     init(receiver: String, isGroupChat: Bool) {
         self.receiver = receiver
         self.isGroupChat = isGroupChat
+        chatRepository.observeReadStatus(currentUserUid: user?.uid ?? "", receiver: receiver, isGroupChat: isGroupChat) { [weak self] readStatus in
+            self?.readStatus = readStatus
+        }
     }
 
     deinit {
         chatRepository.removeMessageObserver()
+        chatRepository.removeReadStatusObserver()
         notificationRepository.removeObserver()
     }
 
     // 채팅방이 보이는 동안 이 방의 알림을 읽음으로 유지하고 푸시를 표시하지 않는다
     func enterChatRoom() {
+        isReading = true
+        markAsRead()
         if let uid = user?.uid {
             NotificationHelper.shared.enterChatRoom(receiver)
             notificationRepository.keepAsRead(uid: uid, key: NotificationHelper.chatKey(receiver: receiver))
@@ -58,8 +71,22 @@ class ChatViewModel {
     }
 
     func leaveChatRoom() {
+        isReading = false
         NotificationHelper.shared.leaveChatRoom(receiver)
         notificationRepository.removeObserver()
+    }
+
+    // 안 읽은 사람 수. 읽음 기록을 받지 못했으면 0
+    func unreadCount(key: String, messageItem: MessageItem) -> Int {
+        return readStatus?.unreadCount(key: key, from: messageItem.from, timestamp: messageItem.timestamp, currentUserUid: user?.uid) ?? 0
+    }
+
+    // 마지막 메시지까지 읽었다고 기록한다. 이미 기록한 위치보다 뒤로 돌아가지 않는다
+    private func markAsRead() {
+        if isReading, let uid = user?.uid, let key = messageItemList.last?.key, key > (lastReadKey ?? "") {
+            lastReadKey = key
+            chatRepository.markAsRead(currentUserUid: uid, receiver: receiver, isGroupChat: isGroupChat, messageKey: key)
+        }
     }
 
     func fetchMessageList() {
@@ -90,6 +117,7 @@ class ChatViewModel {
                     self.cursor = firstKey
                 }
                 self.messageItemList = newList + self.messageItemList
+                self.markAsRead()
                 // 최초 로드 후 마지막 메시지 이후를 실시간 구독 (Android ChildEventListener 대응)
                 if !self.isInitialPageLoaded {
                     self.isInitialPageLoaded = true
@@ -118,6 +146,7 @@ class ChatViewModel {
                 return
             }
             self.messageItemList.append((key, messageItem))
+            self.markAsRead()
         }
     }
 

@@ -280,6 +280,7 @@ class GroupRemoteDataSource {
                     StorageCleaner.delete(articleImageList)
                     StorageCleaner.delete(groupImage)
                     databaseReference.child("Schedules").child(key).removeValue()
+                    databaseReference.child("Messages").child("reads").child(key).removeValue()
                     callback(.success(true))
                 }
             }
