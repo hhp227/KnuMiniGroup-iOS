@@ -105,6 +105,31 @@ class GroupRemoteDataSource {
         })
     }
 
+    /// 가입한 그룹이 있을 때 메인화면에 추천하는 모임. 인기 모임과 같은 기준이지만 이미 가입했거나 신청중인 그룹은 뺀다.
+    /// 빠질 그룹 수만큼 더 읽어 추천이 모자라지 않게 한다.
+    func getRecommendedGroupList(user: User, joinedCount: Int, callback: @escaping Callback<[(key: String, value: GroupItem)]>) {
+        guard let uid = user.uid else {
+            callback(.success([]))
+            return
+        }
+        let databaseReference = Database.database().reference(withPath: "Groups")
+        let query = databaseReference.queryOrdered(byChild: "memberCount").queryLimited(toLast: UInt(Self.popularGroupLimit + joinedCount))
+
+        callback(.loading)
+        query.observeSingleEvent(of: .value, with: { dataSnapshot in
+            var groupItemList = [(key: String, value: GroupItem)]()
+
+            for case let snapshot as DataSnapshot in dataSnapshot.children {
+                if let value = GroupItem(dictionary: snapshot.value as? [String: Any]), value.members?[uid] == nil {
+                    groupItemList.insert((snapshot.key, value), at: 0)
+                }
+            }
+            callback(.success(Array(groupItemList.prefix(Self.popularGroupLimit))))
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
+
     // LMS 소모임 정보 조회 (서버 폐쇄)
     func getGroup(cookie: String?, groupId: String, groupImage: String?, callback: @escaping Callback<GroupItem>) {
         callback(.loading)
@@ -180,6 +205,7 @@ class GroupRemoteDataSource {
         groupItem.groupDescription = description
         groupItem.joinType = type
         groupItem.members = members
+        groupItem.joinTimes = [uid: groupItem.timestamp]
         groupItem.memberCount = members.count
         childUpdates["Groups/" + key] = groupItem.dictionary
         childUpdates["UserGroupList/" + uid + "/" + key] = true
@@ -207,81 +233,119 @@ class GroupRemoteDataSource {
         }
     }
 
+    /// 폐쇄/탈퇴. 콜백을 받은 화면이 곧바로 목록을 다시 읽으므로, 삭제가 서버에 반영된 뒤에 성공을 알린다.
     func removeGroup(user: User, isAdmin: Bool, key: String, callback: @escaping Callback<Bool>) {
-        let userGroupListReference = Database.database().reference(withPath: "UserGroupList")
-        let articlesReference = Database.database().reference(withPath: "Articles")
-        let groupsReference = Database.database().reference(withPath: "Groups")
+        guard let uid = user.uid else {
+            callback(.failure(AppError(message: "로그인 정보를 찾을 수 없습니다.")))
+            return
+        }
+        callback(.loading)
+        Database.database().reference(withPath: "Groups").child(key).observeSingleEvent(of: .value, with: { [weak self] groupSnapshot in
+            if isAdmin {
+                self?.closeGroup(uid: uid, key: key, groupSnapshot: groupSnapshot, callback: callback)
+            } else {
+                self?.leaveGroup(uid: uid, key: key, groupSnapshot: groupSnapshot, callback: callback)
+            }
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
 
-        if isAdmin {
-            // 그룹 노드를 통째로 읽어 멤버 목록과 커버 이미지를 한 번에 확보한다.
-            groupsReference.child(key).observeSingleEvent(of: .value, with: { groupSnapshot in
-                let groupImage = GroupItem(dictionary: groupSnapshot.value as? [String: Any])?.image
+    private func closeGroup(uid: String, key: String, groupSnapshot: DataSnapshot, callback: @escaping Callback<Bool>) {
+        let databaseReference = Database.database().reference()
 
-                for case let snapshot as DataSnapshot in groupSnapshot.childSnapshot(forPath: "members").children {
-                    userGroupListReference.child(snapshot.key).child(key).removeValue()
+        databaseReference.child("Articles").child(key).observeSingleEvent(of: .value, with: { dataSnapshot in
+            let groupImage = GroupItem(dictionary: groupSnapshot.value as? [String: Any])?.image
+            var articleImageList = [String]()
+            var childUpdates: [String: Any] = [
+                "Groups/\(key)": NSNull(),
+                "Articles/\(key)": NSNull(),
+                "UserGroupList/\(uid)/\(key)": NSNull()
+            ]
+
+            for case let snapshot as DataSnapshot in groupSnapshot.childSnapshot(forPath: "members").children {
+                childUpdates["UserGroupList/\(snapshot.key)/\(key)"] = NSNull()
+            }
+            for case let snapshot as DataSnapshot in dataSnapshot.children {
+                childUpdates["Replys/\(snapshot.key)"] = NSNull()
+                if let images = ArticleItem(dictionary: snapshot.value as? [String: Any])?.images {
+                    articleImageList.append(contentsOf: images)
                 }
-                articlesReference.child(key).observeSingleEvent(of: .value, with: { dataSnapshot in
-                    let replysReference = Database.database().reference(withPath: "Replys")
-                    var articleImageList = [String]()
-
-                    for case let snapshot as DataSnapshot in dataSnapshot.children {
-                        replysReference.child(snapshot.key).removeValue()
-
-                        if let images = ArticleItem(dictionary: snapshot.value as? [String: Any])?.images {
-                            articleImageList.append(contentsOf: images)
-                        }
-                    }
-                    articlesReference.child(key).removeValue()
-                    groupsReference.child(key).removeValue()
-
+            }
+            databaseReference.updateChildValues(childUpdates) { error, _ in
+                if let error = error {
+                    callback(.failure(error))
+                } else {
                     // 글과 그룹이 사라졌으니 참조를 잃은 이미지도 함께 정리한다.
                     StorageCleaner.delete(articleImageList)
                     StorageCleaner.delete(groupImage)
-                }, withCancel: { error in
-                    callback(.failure(error))
-                })
-            }, withCancel: { error in
-                callback(.failure(error))
-            })
-        } else {
-            groupsReference.child(key).observeSingleEvent(of: .value, with: { dataSnapshot in
-                if var groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) {
-                    if let uid = user.uid, var members = groupItem.members, members[uid] != nil {
-                        members.removeValue(forKey: uid)
-
-                        groupItem.members = members
-                        groupItem.memberCount = members.count
-                    }
-                    groupsReference.child(key).setValue(groupItem.dictionary)
+                    callback(.success(true))
                 }
-            }, withCancel: { error in
+            }
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
+
+    private func leaveGroup(uid: String, key: String, groupSnapshot: DataSnapshot, callback: @escaping Callback<Bool>) {
+        var childUpdates: [String: Any] = ["UserGroupList/\(uid)/\(key)": NSNull()]
+
+        // 그룹을 통째로 다시 쓰지 않고 내 항목만 지워 다른 멤버의 기록을 건드리지 않는다
+        if let members = GroupItem(dictionary: groupSnapshot.value as? [String: Any])?.members, members[uid] != nil {
+            childUpdates["Groups/\(key)/members/\(uid)"] = NSNull()
+            childUpdates["Groups/\(key)/joinTimes/\(uid)"] = NSNull()
+            childUpdates["Groups/\(key)/memberCount"] = members.count - 1
+        }
+        Database.database().reference().updateChildValues(childUpdates) { error, _ in
+            if let error = error {
                 callback(.failure(error))
-            })
-            if let uid = user.uid {
-                userGroupListReference.child(uid).child(key).removeValue()
+            } else {
+                callback(.success(true))
             }
         }
-        callback(.success(true))
     }
 
     // UserGroupList 쿼리 결과의 각 키로 Groups를 조회하여 목록 구성 (Android의 fetchDataTaskFromFirebase 대응)
+    /// 내 그룹 키를 읽은 뒤 그룹 정보를 하나씩 조회하고, 모든 조회가 끝나면 한 번만 콜백한다.
+    /// 응답이 도착한 순서와 무관하게 키 순서를 유지하고, 이미 삭제된 그룹은 건너뛴다. 하나도 읽지 못했을 때만 실패로 처리한다.
     private func fetchDataTaskFromFirebase(query: DatabaseQuery, callback: @escaping Callback<[(key: String, value: GroupItem)]>) {
         query.observeSingleEvent(of: .value, with: { dataSnapshot in
-            guard dataSnapshot.hasChildren() else {
+            let keyList = dataSnapshot.children.compactMap { ($0 as? DataSnapshot)?.key }
+
+            guard !keyList.isEmpty else {
                 callback(.success([]))
                 return
             }
             let groupsReference = Database.database().reference(withPath: "Groups")
-            var groupItemList = [(key: String, value: GroupItem)]()
+            var groupItemMap = [String: GroupItem]()
+            var remaining = keyList.count
+            var lastError: Error?
+            let complete: () -> Void = {
+                remaining -= 1
+                guard remaining == 0 else {
+                    return
+                }
+                if groupItemMap.isEmpty, let error = lastError {
+                    callback(.failure(error))
+                } else {
+                    var groupItemList = [(key: String, value: GroupItem)]()
 
-            for case let snapshot as DataSnapshot in dataSnapshot.children {
-                groupsReference.child(snapshot.key).observeSingleEvent(of: .value, with: { groupSnapshot in
-                    if let value = GroupItem(dictionary: groupSnapshot.value as? [String: Any]) {
-                        groupItemList.append((groupSnapshot.key, value))
+                    for key in keyList {
+                        if let value = groupItemMap[key] {
+                            groupItemList.append((key, value))
+                        }
                     }
                     callback(.success(groupItemList))
+                }
+            }
+
+            for key in keyList {
+                groupsReference.child(key).observeSingleEvent(of: .value, with: { groupSnapshot in
+                    groupItemMap[key] = GroupItem(dictionary: groupSnapshot.value as? [String: Any])
+                    complete()
                 }, withCancel: { error in
-                    callback(.failure(error))
+                    lastError = error
+                    complete()
                 })
             }
         }, withCancel: { error in
@@ -295,21 +359,24 @@ class GroupRemoteDataSource {
         var newGroupItem = newGroupItem
 
         query.observeSingleEvent(of: .value, with: { dataSnapshot in
-            if var groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) {
+            if let groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) {
                 // 커버는 매번 새 UUID 파일로 올라가므로, 교체된 경우 이전 파일을 지워야 고아가 남지 않는다.
                 let oldImage = groupItem.image
                 let newImage = newGroupItem.image
 
-                groupItem.name = newGroupItem.name
-                groupItem.groupDescription = newGroupItem.groupDescription
-                groupItem.joinType = newGroupItem.joinType
+                // 그 사이 일어난 가입/탈퇴를 되돌리지 않도록 바뀐 항목만 갱신한다
+                var childUpdates = [String: Any]()
+
+                childUpdates["name"] = newGroupItem.name
+                childUpdates["description"] = newGroupItem.groupDescription
+                childUpdates["joinType"] = newGroupItem.joinType
                 // 커버를 새로 고른 경우에만 교체하고, 아니면 기존 이미지를 유지한다
                 if let imageUrl = newImage {
-                    groupItem.image = imageUrl
+                    childUpdates["image"] = imageUrl
                 } else {
                     newGroupItem.image = oldImage
                 }
-                query.setValue(groupItem.dictionary) { error, _ in
+                query.updateChildValues(childUpdates) { error, _ in
                     // 갱신이 반영된 뒤에만 이전 커버를 정리한다.
                     if error == nil, let newImage = newImage, newImage != oldImage {
                         StorageCleaner.delete(oldImage)

@@ -37,6 +37,9 @@ struct GroupItem {
 
     var members: [String: Bool]?
 
+    // 멤버별 가입(승인 대기 중이면 신청) 시각
+    var joinTimes: [String: Int64]?
+
     init() {
     }
 
@@ -53,6 +56,7 @@ struct GroupItem {
         self.groupDescription = dictionary["description"] as? String
         self.joinType = dictionary["joinType"] as? String
         self.members = dictionary["members"] as? [String: Bool]
+        self.joinTimes = (dictionary["joinTimes"] as? [String: NSNumber])?.mapValues { $0.int64Value }
         self.memberCount = dictionary["memberCount"] as? Int ?? 0
         self.timestamp = dictionary["timestamp"] as? Int64 ?? Int64(dictionary["timestamp"] as? Int ?? 0)
         self.isAdmin = dictionary["admin"] as? Bool ?? false
@@ -70,6 +74,7 @@ struct GroupItem {
         map["description"] = groupDescription
         map["joinType"] = joinType
         map["members"] = members
+        map["joinTimes"] = joinTimes
         map["memberCount"] = memberCount
         map["timestamp"] = timestamp
         return map

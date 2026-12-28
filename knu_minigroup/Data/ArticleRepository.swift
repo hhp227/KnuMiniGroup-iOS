@@ -10,6 +10,11 @@ import Foundation
 class ArticleRepository {
     private let articleRemoteDataSource: ArticleRemoteDataSource
 
+    /// 그룹 하나에 묶이지 않는 조회(getRecentArticleList) 전용. 나머지 메서드는 그룹을 지정해 만든 객체로 호출해야 한다.
+    convenience init() {
+        self.init(groupId: "", key: "")
+    }
+
     init(groupId: String, key: String) {
         self.articleRemoteDataSource = ArticleRemoteDataSource(groupId: groupId, groupKey: key)
     }
@@ -24,6 +29,10 @@ class ArticleRepository {
 
     func getArticleList(cookie: String?, limit: Int, callback: @escaping Callback<[(key: String, value: ArticleItem)]>) {
         articleRemoteDataSource.getArticleList(cookie: cookie, limit: limit, callback: callback)
+    }
+
+    func getRecentArticleList(groupItemList: [(key: String, value: GroupItem)], limit: Int, callback: @escaping Callback<[RecentArticleItem]>) {
+        articleRemoteDataSource.getRecentArticleList(groupItemList: groupItemList, limit: limit, callback: callback)
     }
 
     func getArticleData(articleKey: String, callback: @escaping Callback<ArticleItem>) {

@@ -55,10 +55,92 @@ class ArticleRemoteDataSource {
                 self?.isStopRequestMore = true
             }
             self?.lastKey = newLastKey // 다음 페이지 요청을 위해 키 업데이트
-            callback(.success(articleItemList))
+            ArticleRemoteDataSource.fetchReplyCounts(articleKeys: articleItemList.map { $0.key }) { replyCounts in
+                for index in articleItemList.indices {
+                    articleItemList[index].value.replyCount = replyCounts[articleItemList[index].key]
+                }
+                callback(.success(articleItemList))
+            }
         }, withCancel: { error in
             callback(.failure(error))
         })
+    }
+
+    /// 가입한 그룹들의 최근 글을 모아 최신순으로 limit개만 돌려준다.
+    /// 최신 글이 한 그룹에 몰려 있을 수 있으므로 그룹마다 limit개씩 읽는다.
+    /// 모든 그룹의 조회가 끝난 뒤 한 번만 콜백하고, 일부 그룹만 실패하면 읽은 만큼 보여준다.
+    func getRecentArticleList(groupItemList: [(key: String, value: GroupItem)], limit: Int, callback: @escaping Callback<[RecentArticleItem]>) {
+        callback(.loading)
+        guard !groupItemList.isEmpty else {
+            callback(.success([]))
+            return
+        }
+        let articlesReference = Database.database().reference(withPath: "Articles")
+        var recentArticleItemList = [RecentArticleItem]()
+        var remaining = groupItemList.count
+        var failedCount = 0
+        let complete: (Error?) -> Void = { error in
+            remaining -= 1
+            if error != nil {
+                failedCount += 1
+            }
+            guard remaining == 0 else {
+                return
+            }
+            if failedCount == groupItemList.count, let error = error {
+                callback(.failure(error))
+            } else {
+                // 댓글 수는 화면에 보일 글만 센다
+                var latestItemList = Array(recentArticleItemList.sorted { $0.article.timestamp > $1.article.timestamp }.prefix(limit))
+
+                ArticleRemoteDataSource.fetchReplyCounts(articleKeys: latestItemList.map { $0.articleKey }) { replyCounts in
+                    for index in latestItemList.indices {
+                        latestItemList[index].article.replyCount = replyCounts[latestItemList[index].articleKey]
+                    }
+                    callback(.success(latestItemList))
+                }
+            }
+        }
+
+        for group in groupItemList {
+            articlesReference.child(group.key).queryOrderedByKey().queryLimited(toLast: UInt(limit)).observeSingleEvent(of: .value, with: { dataSnapshot in
+                for case let snapshot as DataSnapshot in dataSnapshot.children {
+                    if let value = ArticleItem(dictionary: snapshot.value as? [String: Any]) {
+                        recentArticleItemList.append(RecentArticleItem(groupKey: group.key, group: group.value, articleKey: snapshot.key, article: value))
+                    }
+                }
+                complete(nil)
+            }, withCancel: { error in
+                complete(error)
+            })
+        }
+    }
+
+    /// 댓글 수는 Articles에 저장되지 않으므로 Replys/{articleKey}의 자식 수로 센다.
+    /// 모든 글의 조회가 끝난 뒤 한 번만 completion을 부르고, 조회에 실패한 글은 결과에서 빠진다.
+    private static func fetchReplyCounts(articleKeys: [String], completion: @escaping ([String: String]) -> Void) {
+        if !articleKeys.isEmpty {
+            let replysReference = Database.database().reference(withPath: "Replys")
+            var replyCounts = [String: String]()
+            var remaining = articleKeys.count
+            let complete: () -> Void = {
+                remaining -= 1
+                if remaining == 0 {
+                    completion(replyCounts)
+                }
+            }
+
+            for key in articleKeys {
+                replysReference.child(key).observeSingleEvent(of: .value, with: { dataSnapshot in
+                    replyCounts[key] = String(dataSnapshot.childrenCount)
+                    complete()
+                }, withCancel: { _ in
+                    complete()
+                })
+            }
+        } else {
+            completion([:])
+        }
     }
 
     func getArticleData(articleKey: String, callback: @escaping Callback<ArticleItem>) {

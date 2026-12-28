@@ -43,63 +43,71 @@ class GroupInfoViewModel {
         }
     }
 
+    /// 그룹을 통째로 다시 쓰지 않고 내 항목만 갱신해 다른 멤버의 기록을 지우지 않는다. (Android와 동일)
     private func insertGroupToFirebase() {
-        guard let uid = preferenceManager.user?.uid else {
-            return
+        updateMembership(type: GroupInfoViewModel.TYPE_REQUEST, message: "신청완료") { [key, groupItem] uid, currentGroupItem in
+            guard var members = currentGroupItem.map({ $0.members ?? [:] }) else {
+                return nil
+            }
+            let isJoined = members[uid] == true // 그 사이 승인되었다면 승인 대기로 되돌리지 않는다
+            let isApproved = isJoined || groupItem.joinType == "0"
+
+            members[uid] = isApproved
+            var childUpdates: [String: Any] = [
+                "Groups/\(key)/members/\(uid)": isApproved,
+                "Groups/\(key)/memberCount": members.count,
+                "UserGroupList/\(uid)/\(key)": isApproved
+            ]
+
+            if !isJoined {
+                // 자동가입이면 가입 시각, 승인제면 신청 시각 (승인할 때 다시 갱신된다)
+                childUpdates["Groups/\(key)/joinTimes/\(uid)"] = ServerValue.timestamp()
+            }
+            return childUpdates
         }
-        let userGroupListReference = Database.database().reference(withPath: "UserGroupList")
-        let groupsReference = Database.database().reference(withPath: "Groups")
-        let isAutoJoin = groupItem.joinType == "0"
-
-        groupsReference.child(key).observeSingleEvent(of: .value, with: { [weak self] dataSnapshot in
-            guard let self = self else {
-                return
-            }
-            if var groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) {
-                var members = groupItem.members ?? [String: Bool]()
-
-                members[uid] = isAutoJoin
-                groupItem.members = members
-                groupItem.memberCount = members.count
-                groupsReference.child(self.key).setValue(groupItem.dictionary)
-            }
-            self.isLoading = false
-            self.type = GroupInfoViewModel.TYPE_REQUEST
-            self.message = "신청완료"
-        }, withCancel: { [weak self] error in
-            self?.isLoading = false
-            self?.message = error.localizedDescription
-        })
-        userGroupListReference.updateChildValues(["/\(uid)/\(key)": isAutoJoin])
     }
 
+    /// 그룹이 이미 폐쇄되었더라도 내 목록에 남은 기록은 정리한다.
     private func deleteUserInGroupFromFirebase() {
+        updateMembership(type: GroupInfoViewModel.TYPE_CANCEL, message: "신청취소") { [key] uid, currentGroupItem in
+            var childUpdates: [String: Any] = ["UserGroupList/\(uid)/\(key)": NSNull()]
+
+            if let members = currentGroupItem?.members, members[uid] != nil {
+                childUpdates["Groups/\(key)/members/\(uid)"] = NSNull()
+                childUpdates["Groups/\(key)/joinTimes/\(uid)"] = NSNull()
+                childUpdates["Groups/\(key)/memberCount"] = members.count - 1
+            }
+            return childUpdates
+        }
+    }
+
+    /// 그룹의 현재 값을 읽어 만든 변경 사항을 한 번에 반영한다. makeUpdates가 nil을 돌려주면 그룹이 없는 것으로 본다.
+    private func updateMembership(type: Int, message: String, makeUpdates: @escaping (String, GroupItem?) -> [String: Any]?) {
         guard let uid = preferenceManager.user?.uid else {
+            isLoading = false
+            self.message = "로그인 정보를 찾을 수 없습니다."
             return
         }
-        let userGroupListReference = Database.database().reference(withPath: "UserGroupList")
-        let groupsReference = Database.database().reference(withPath: "Groups")
+        let databaseReference = Database.database().reference()
 
-        groupsReference.child(key).observeSingleEvent(of: .value, with: { [weak self] dataSnapshot in
-            guard let self = self else {
+        databaseReference.child("Groups").child(key).observeSingleEvent(of: .value, with: { [weak self] dataSnapshot in
+            guard let childUpdates = makeUpdates(uid, GroupItem(dictionary: dataSnapshot.value as? [String: Any])) else {
+                self?.isLoading = false
+                self?.message = "그룹 정보를 찾을 수 없습니다."
                 return
             }
-            if var groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) {
-                if var members = groupItem.members, members[uid] != nil {
-                    members.removeValue(forKey: uid)
-
-                    groupItem.members = members
-                    groupItem.memberCount = members.count
+            databaseReference.updateChildValues(childUpdates) { error, _ in
+                self?.isLoading = false
+                if let error = error {
+                    self?.message = error.localizedDescription
+                } else {
+                    self?.type = type
+                    self?.message = message
                 }
-                groupsReference.child(self.key).setValue(groupItem.dictionary)
             }
-            self.isLoading = false
-            self.type = GroupInfoViewModel.TYPE_CANCEL
-            self.message = "신청취소"
         }, withCancel: { [weak self] error in
             self?.isLoading = false
             self?.message = error.localizedDescription
         })
-        userGroupListReference.child(uid).child(key).removeValue()
     }
 }

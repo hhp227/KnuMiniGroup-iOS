@@ -54,6 +54,10 @@ class GroupRepository {
         groupRemoteDataSource.getPopularGroupList(cookie: cookie, callback: callback)
     }
 
+    func getRecommendedGroupList(user: User, joinedCount: Int, callback: @escaping Callback<[(key: String, value: GroupItem)]>) {
+        groupRemoteDataSource.getRecommendedGroupList(user: user, joinedCount: joinedCount, callback: callback)
+    }
+
     func getGroup(cookie: String?, groupId: String, groupImage: String?, callback: @escaping Callback<GroupItem>) {
         groupRemoteDataSource.getGroup(cookie: cookie, groupId: groupId, groupImage: groupImage, callback: callback)
     }

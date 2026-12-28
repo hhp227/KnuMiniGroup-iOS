@@ -19,6 +19,9 @@ class Tab1ViewModel {
 
     private(set) var hasRequestMore = true
 
+    // 새로고침이 겹치면 늦게 도착한 이전 응답은 버린다
+    private var requestId = 0
+
     private let articleRepository: ArticleRepository
 
     private let preferenceManager = PreferenceManager.shared
@@ -41,8 +44,11 @@ class Tab1ViewModel {
         guard hasRequestMore else {
             return
         }
+        requestId += 1
+        let requestId = self.requestId
+
         articleRepository.getArticleList(cookie: nil, limit: Tab1ViewModel.LIMIT) { [weak self] result in
-            guard let self = self else {
+            guard let self = self, self.requestId == requestId else {
                 return
             }
             switch result {

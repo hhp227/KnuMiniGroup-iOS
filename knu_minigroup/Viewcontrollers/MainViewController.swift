@@ -9,6 +9,13 @@
 import UIKit
 import Combine
 
+// 메인 컬렉션뷰의 섹션 구성 — 새로운 소식과 추천 모임은 가입중인 그룹이 있을 때만 보인다
+private enum MainSection: Int, CaseIterable {
+    case groups
+    case recentArticles
+    case recommendedGroups
+}
+
 class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout {
     @IBOutlet var tabBar: UITabBar!
 
@@ -44,6 +51,9 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         setupNotificationButton()
         setupCollectionView()
         collectionView.register(MainCollectionReusableView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "GroupCollectionViewHeader")
+        collectionView.register(MainSectionHeaderView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "MainSectionHeader")
+        collectionView.register(RecentArticleCell.self, forCellWithReuseIdentifier: "recentArticleCell")
+        collectionView.register(RecommendedGroupListCell.self, forCellWithReuseIdentifier: "recommendedGroupListCell")
         addRefreshControl()
         observeViewModel()
         notificationViewModel.observeNotifications()
@@ -181,6 +191,18 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
                 self?.collectionView.reloadData()
             }
             .store(in: &cancellables)
+        viewModel.$recentArticleItemList
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.collectionView.reloadData()
+            }
+            .store(in: &cancellables)
+        viewModel.$recommendedItemList
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.collectionView.reloadData()
+            }
+            .store(in: &cancellables)
         viewModel.$message
             .receive(on: DispatchQueue.main)
             .sink { [weak self] message in
@@ -204,13 +226,45 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         }
     }
 
+    func numberOfSections(in collectionView: UICollectionView) -> Int {
+        return MainSection.allCases.count
+    }
+
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return viewModel.groupItemList.count
+        return itemCount(in: section)
+    }
+
+    private func itemCount(in section: Int) -> Int {
+        guard !viewModel.groupItemList.isEmpty else {
+            return 0
+        }
+        switch MainSection(rawValue: section) {
+        case .groups:
+            return viewModel.groupItemList.count
+        case .recentArticles:
+            // 글이 없으면 섹션(헤더 포함)을 숨긴다
+            return viewModel.recentArticleItemList?.count ?? 0
+        case .recommendedGroups:
+            return viewModel.recommendedItemList.isEmpty ? 0 : 1
+        case .none:
+            return 0
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        let entry = viewModel.groupItemList[indexPath.row]
+        switch MainSection(rawValue: indexPath.section) {
+        case .groups:
+            openGroup(viewModel.groupItemList[indexPath.item])
+        case .recentArticles:
+            if let recentArticleItemList = viewModel.recentArticleItemList, indexPath.item < recentArticleItemList.count {
+                openArticle(recentArticleItemList[indexPath.item])
+            }
+        default:
+            break
+        }
+    }
 
+    private func openGroup(_ entry: (key: String, value: GroupItem)) {
         guard let tabHostViewController = storyboard?.instantiateViewController(withIdentifier: "TabHostViewController") as? TabHostViewController else {
             return
         }
@@ -222,35 +276,115 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         navigationController?.pushViewController(tabHostViewController, animated: true)
     }
 
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath)
+    // 돌아오면 viewWillAppear가 목록을 다시 읽으므로 변경 콜백은 필요 없다
+    private func openArticle(_ item: RecentArticleItem) {
+        guard let articleViewController = storyboard?.instantiateViewController(withIdentifier: "ArticleViewController") as? ArticleViewController else {
+            return
+        }
+        articleViewController.receiveItem(groupId: item.group.id ?? "", groupKey: item.groupKey, articleKey: item.articleKey, articleItem: item.article)
+        navigationController?.pushViewController(articleViewController, animated: true)
+    }
 
-        (cell as? MainCollectionViewCell)?.bind(viewModel.groupItemList[indexPath.row].value)
-        return cell
+    private func showGroupInfo(at index: Int) {
+        guard index < viewModel.recommendedItemList.count else {
+            return
+        }
+        let entry = viewModel.recommendedItemList[index]
+        let groupInfoViewController = GroupInfoViewController(groupItem: entry.value, key: entry.key, buttonType: GroupInfoViewModel.TYPE_REQUEST)
+
+        groupInfoViewController.onRequestSent = { [weak self] in
+            self?.viewModel.fetchGroupList()
+        }
+        present(groupInfoViewController, animated: true)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        switch MainSection(rawValue: indexPath.section) {
+        case .recentArticles:
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "recentArticleCell", for: indexPath)
+
+            if let recentArticleItemList = viewModel.recentArticleItemList, indexPath.item < recentArticleItemList.count {
+                (cell as? RecentArticleCell)?.bind(recentArticleItemList[indexPath.item])
+            }
+            return cell
+        case .recommendedGroups:
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "recommendedGroupListCell", for: indexPath)
+
+            (cell as? RecommendedGroupListCell)?.bind(viewModel.recommendedItemList.map { $0.value })
+            (cell as? RecommendedGroupListCell)?.onSelect = { [weak self] index in
+                self?.showGroupInfo(at: index)
+            }
+            return cell
+        default:
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath)
+
+            (cell as? MainCollectionViewCell)?.bind(viewModel.groupItemList[indexPath.item].value)
+            return cell
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
-        let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "GroupCollectionViewHeader", for: indexPath) as? MainCollectionReusableView
-        header?.headerLabel.text = "가입중인 그룹"
-        header?.popularItems = viewModel.popularItemList
-        header?.showsBanner = viewModel.showsEmptyBanner
-        header?.onFindGroup = { [weak self] in
-            self?.performSegue(withIdentifier: "findGroup", sender: nil)
+        if indexPath.section != MainSection.groups.rawValue {
+            let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "MainSectionHeader", for: indexPath)
+
+            if let sectionHeader = header as? MainSectionHeaderView {
+                if indexPath.section == MainSection.recommendedGroups.rawValue {
+                    sectionHeader.titleLabel.text = "이런 모임은 어때요?"
+                    sectionHeader.onMore = { [weak self] in
+                        self?.performSegue(withIdentifier: "findGroup", sender: nil)
+                    }
+                } else {
+                    sectionHeader.titleLabel.text = "새로운 소식"
+                    sectionHeader.onMore = nil
+                }
+            }
+            return header
+        } else {
+            let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "GroupCollectionViewHeader", for: indexPath) as? MainCollectionReusableView
+            header?.headerLabel.text = "가입중인 그룹"
+            header?.popularItems = viewModel.popularItemList
+            header?.showsBanner = viewModel.showsEmptyBanner
+            header?.onFindGroup = { [weak self] in
+                self?.performSegue(withIdentifier: "findGroup", sender: nil)
+            }
+            header?.onCreateGroup = { [weak self] in
+                self?.performSegue(withIdentifier: "createGroup", sender: nil)
+            }
+            return header!
         }
-        header?.onCreateGroup = { [weak self] in
-            self?.performSegue(withIdentifier: "createGroup", sender: nil)
-        }
-        return header!
     }
 
     // Android group_grid_item: 이미지 100 + 타이틀 영역 65 = 높이 165, 2열
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        let width = (collectionView.frame.width - 14 * 3) / 2
-        return CGSize(width: width, height: 165)
+        switch MainSection(rawValue: indexPath.section) {
+        case .recentArticles:
+            return CGSize(width: collectionView.frame.width - 14 * 2, height: RecentArticleCell.height)
+        case .recommendedGroups:
+            return CGSize(width: collectionView.frame.width, height: RecommendedGroupListCell.height)
+        default:
+            let width = (collectionView.frame.width - 14 * 3) / 2
+
+            return CGSize(width: width, height: 165)
+        }
+    }
+
+    // 추천 모임은 화면 끝까지 스크롤되도록 좌우 여백을 안쪽 컬렉션뷰가 갖는다
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, insetForSectionAt section: Int) -> UIEdgeInsets {
+        switch MainSection(rawValue: section) {
+        case .recentArticles:
+            return itemCount(in: section) > 0 ? UIEdgeInsets(top: 4, left: 14, bottom: 10, right: 14) : .zero
+        case .recommendedGroups:
+            return itemCount(in: section) > 0 ? UIEdgeInsets(top: 0, left: 0, bottom: 14, right: 0) : .zero
+        default:
+            return UIEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
+        }
     }
 
     // 배너와 인기 모임은 로딩 완료 후 가입중인 그룹이 없다고 확정된 경우에만 노출 — 최초 로딩 중에는 헤더를 그리지 않는다 (Android 대응)
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> CGSize {
+        guard section == MainSection.groups.rawValue else {
+            return CGSize(width: collectionView.frame.width, height: itemCount(in: section) > 0 ? MainSectionHeaderView.height : 0)
+        }
         let height = !viewModel.groupItemList.isEmpty ? MainCollectionReusableView.titleHeight
             : viewModel.showsEmptyBanner ? MainCollectionReusableView.emptyStateHeight : 0
         return CGSize(width: collectionView.frame.width, height: height)

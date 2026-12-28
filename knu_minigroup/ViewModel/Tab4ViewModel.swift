@@ -36,7 +36,8 @@ class Tab4ViewModel {
     }
 
     func deleteGroup() {
-        guard let user = user else {
+        // 처리가 끝날 때까지 화면이 남아 있으므로 중복 요청을 막는다
+        guard let user = user, !isLoading else {
             return
         }
         groupRepository.removeGroup(user: user, isAdmin: isAdmin, key: key) { [weak self] result in

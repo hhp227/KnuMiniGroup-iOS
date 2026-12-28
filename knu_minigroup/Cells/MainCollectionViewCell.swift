@@ -15,6 +15,8 @@ class MainCollectionViewCell: UICollectionViewCell {
 
     let nameLabel = UILabel()
 
+    private let memberCountLabel = UILabel()
+
     private var isConfigured = false
 
     override func layoutSubviews() {
@@ -45,7 +47,11 @@ class MainCollectionViewCell: UICollectionViewCell {
         nameLabel.textAlignment = .left
         nameLabel.numberOfLines = 1
         contentView.addSubview(groupImageView)
+        memberCountLabel.translatesAutoresizingMaskIntoConstraints = false
+        memberCountLabel.font = .systemFont(ofSize: 12)
+        memberCountLabel.textColor = .chatSenderName
         contentView.addSubview(nameLabel)
+        contentView.addSubview(memberCountLabel)
         NSLayoutConstraint.activate([
             groupImageView.topAnchor.constraint(equalTo: contentView.topAnchor),
             groupImageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
@@ -53,13 +59,18 @@ class MainCollectionViewCell: UICollectionViewCell {
             groupImageView.heightAnchor.constraint(equalToConstant: 100),
             nameLabel.topAnchor.constraint(equalTo: groupImageView.bottomAnchor, constant: 10),
             nameLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 10),
-            nameLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -10)
+            nameLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -10),
+            memberCountLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 2),
+            memberCountLabel.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
+            memberCountLabel.trailingAnchor.constraint(equalTo: nameLabel.trailingAnchor)
         ])
     }
 
     func bind(_ groupItem: GroupItem) {
         setupViews()
         nameLabel.text = groupItem.name
+        memberCountLabel.text = "멤버 \(groupItem.memberCount)명"
+        memberCountLabel.isHidden = groupItem.memberCount <= 0
         groupImageView.loadImage(groupItem.image, emptyImage: UIImage(named: "knu_minigroup"))
     }
 }

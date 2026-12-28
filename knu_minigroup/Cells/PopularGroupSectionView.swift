@@ -3,6 +3,7 @@
 //  knu_minigroup
 //
 //  가입한 그룹이 없을 때 메인 헤더의 배너 아래에 붙는 인기 모임 섹션 — 코드 기반 UI
+//  카드 페이저(GroupCardPagerView)는 "이런 모임은 어때요?" 섹션도 함께 쓴다
 //  Android group_grid_header(섹션 타이틀) + group_grid_view_pager(카드 페이저) + group_pager_item(카드) 대응
 //
 
@@ -14,49 +15,19 @@ class PopularGroupSectionView: UIView {
 
     static let pagerTopSpacing: CGFloat = 10
 
-    static let pagerHeight: CGFloat = 200
-
     static var height: CGFloat {
-        return titleHeight + pagerTopSpacing + pagerHeight
+        return titleHeight + pagerTopSpacing + GroupCardPagerView.height
     }
-
-    // Android ViewPager의 좌우 padding 120px / pageMargin 30px에 대응하는 값 (px → pt)
-    private static let peek: CGFloat = 40
-
-    private static let spacing: CGFloat = 10
-
-    // Android group_pager_item CardView의 상하 margin 10 — 카드는 페이저보다 20 낮다
-    private static let cardVerticalMargin: CGFloat = 10
 
     var items = [GroupItem]() {
         didSet {
-            collectionView.reloadData()
-            collectionView.setContentOffset(.zero, animated: false)
+            pagerView.items = items
         }
     }
 
     private let titleLabel = UILabel()
 
-    private lazy var collectionView: UICollectionView = {
-        let layout = UICollectionViewFlowLayout()
-
-        layout.scrollDirection = .horizontal
-        layout.minimumLineSpacing = PopularGroupSectionView.spacing
-        layout.minimumInteritemSpacing = PopularGroupSectionView.spacing
-        layout.sectionInset = UIEdgeInsets(top: PopularGroupSectionView.cardVerticalMargin, left: PopularGroupSectionView.peek, bottom: PopularGroupSectionView.cardVerticalMargin, right: PopularGroupSectionView.peek)
-
-        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
-
-        collectionView.translatesAutoresizingMaskIntoConstraints = false
-        collectionView.showsHorizontalScrollIndicator = false
-        collectionView.backgroundColor = .clear
-        collectionView.clipsToBounds = false // 카드 그림자가 잘리지 않도록
-        collectionView.decelerationRate = .fast
-        collectionView.dataSource = self
-        collectionView.delegate = self
-        collectionView.register(PopularGroupCell.self, forCellWithReuseIdentifier: "popularGroupCell")
-        return collectionView
-    }()
+    private let pagerView = GroupCardPagerView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -74,17 +45,85 @@ class PopularGroupSectionView: UIView {
         titleLabel.text = "인기 모임"
         titleLabel.font = .boldSystemFont(ofSize: 16)
         titleLabel.textColor = .colorPrimary
+        pagerView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
-        addSubview(collectionView)
+        addSubview(pagerView)
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 15),
             titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -15),
             titleLabel.heightAnchor.constraint(equalToConstant: Self.titleHeight),
-            collectionView.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: Self.pagerTopSpacing),
+            pagerView.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: Self.pagerTopSpacing),
+            pagerView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            pagerView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            pagerView.heightAnchor.constraint(equalToConstant: GroupCardPagerView.height)
+        ])
+    }
+}
+
+// 좌우로 한 장씩 넘기는 모임 카드
+class GroupCardPagerView: UIView {
+    static let height: CGFloat = 200
+
+    // Android ViewPager의 좌우 padding 120px / pageMargin 30px에 대응하는 값 (px → pt)
+    private static let peek: CGFloat = 40
+
+    private static let spacing: CGFloat = 10
+
+    // Android group_pager_item CardView의 상하 margin 10 — 카드는 페이저보다 20 낮다
+    private static let cardVerticalMargin: CGFloat = 10
+
+    var items = [GroupItem]() {
+        didSet {
+            collectionView.reloadData()
+            // 화면에 돌아올 때마다 목록을 다시 읽으므로, 모임이 그대로면 보던 카드에 머문다
+            if items.map({ $0.id }) != oldValue.map({ $0.id }) {
+                collectionView.setContentOffset(.zero, animated: false)
+            }
+        }
+    }
+
+    // 지정하면 카드를 눌러 선택할 수 있다
+    var onSelect: ((Int) -> Void)?
+
+    private lazy var collectionView: UICollectionView = {
+        let layout = UICollectionViewFlowLayout()
+
+        layout.scrollDirection = .horizontal
+        layout.minimumLineSpacing = GroupCardPagerView.spacing
+        layout.minimumInteritemSpacing = GroupCardPagerView.spacing
+        layout.sectionInset = UIEdgeInsets(top: GroupCardPagerView.cardVerticalMargin, left: GroupCardPagerView.peek, bottom: GroupCardPagerView.cardVerticalMargin, right: GroupCardPagerView.peek)
+
+        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        collectionView.showsHorizontalScrollIndicator = false
+        collectionView.backgroundColor = .clear
+        collectionView.clipsToBounds = false // 카드 그림자가 잘리지 않도록
+        collectionView.decelerationRate = .fast
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        collectionView.register(GroupCardCell.self, forCellWithReuseIdentifier: "groupCardCell")
+        return collectionView
+    }()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupViews()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupViews()
+    }
+
+    private func setupViews() {
+        addSubview(collectionView)
+        NSLayoutConstraint.activate([
+            collectionView.topAnchor.constraint(equalTo: topAnchor),
             collectionView.leadingAnchor.constraint(equalTo: leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            collectionView.heightAnchor.constraint(equalToConstant: Self.pagerHeight)
+            collectionView.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
     }
 
@@ -93,7 +132,7 @@ class PopularGroupSectionView: UIView {
         guard let layout = collectionView.collectionViewLayout as? UICollectionViewFlowLayout else {
             return
         }
-        let itemSize = CGSize(width: max(0, bounds.width - Self.peek * 2), height: Self.pagerHeight - Self.cardVerticalMargin * 2)
+        let itemSize = CGSize(width: max(0, bounds.width - Self.peek * 2), height: Self.height - Self.cardVerticalMargin * 2)
 
         if layout.itemSize != itemSize {
             layout.itemSize = itemSize
@@ -110,16 +149,20 @@ class PopularGroupSectionView: UIView {
     }
 }
 
-extension PopularGroupSectionView: UICollectionViewDataSource, UICollectionViewDelegate {
+extension GroupCardPagerView: UICollectionViewDataSource, UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return items.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "popularGroupCell", for: indexPath)
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "groupCardCell", for: indexPath)
 
-        (cell as? PopularGroupCell)?.bind(items[indexPath.item])
+        (cell as? GroupCardCell)?.bind(items[indexPath.item], isSelectable: onSelect != nil)
         return cell
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        onSelect?(indexPath.item)
     }
 
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
@@ -133,7 +176,7 @@ extension PopularGroupSectionView: UICollectionViewDataSource, UICollectionViewD
 }
 
 // Android group_pager_item: 커버 꽉 채움 + 하단 그라데이션 + 흰색 굵은 이름 (좌하단)
-private class PopularGroupCell: UICollectionViewCell {
+private class GroupCardCell: UICollectionViewCell {
     private let groupImageView = UIImageView()
 
     private let gradientLayer = CAGradientLayer()
@@ -193,7 +236,10 @@ private class PopularGroupCell: UICollectionViewCell {
         CATransaction.commit()
     }
 
-    func bind(_ groupItem: GroupItem) {
+    func bind(_ groupItem: GroupItem, isSelectable: Bool) {
+        isAccessibilityElement = true
+        accessibilityTraits = isSelectable ? .button : .staticText
+        accessibilityLabel = groupItem.name
         nameLabel.text = groupItem.name
         groupImageView.loadImage(groupItem.image, emptyImage: UIImage(named: "knu_minigroup"))
     }
