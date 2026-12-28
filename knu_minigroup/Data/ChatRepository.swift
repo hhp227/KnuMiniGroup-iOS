@@ -10,6 +10,10 @@ import Foundation
 class ChatRepository {
     private let chatRemoteDataSource = ChatRemoteDataSource()
 
+    func fetchChatRoomList(currentUserUid: String, callback: @escaping Callback<[ChatRoomItem]>) {
+        chatRemoteDataSource.fetchChatRoomList(currentUserUid: currentUserUid, callback: callback)
+    }
+
     func fetchMessageList(currentUserUid: String, receiver: String, isGroupChat: Bool, cursor: String?, limit: Int, callback: @escaping Callback<[(key: String, value: MessageItem)]>) {
         chatRemoteDataSource.fetchMessageList(currentUserUid: currentUserUid, receiver: receiver, isGroupChat: isGroupChat, cursor: cursor, limit: limit, callback: callback)
     }
@@ -24,5 +28,9 @@ class ChatRepository {
 
     func sendMessage(user: User, receiver: String, isGroupChat: Bool, text: String) {
         chatRemoteDataSource.sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, text: text)
+    }
+
+    func leaveChatRoom(currentUserUid: String, receiver: String, callback: @escaping Callback<Void>) {
+        chatRemoteDataSource.leaveChatRoom(currentUserUid: currentUserUid, receiver: receiver, callback: callback)
     }
 }

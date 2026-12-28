@@ -32,7 +32,7 @@ enum EndPoint {
 
     // 학교 URL
     static let URL_KNU = "https://www.knu.ac.kr"
-    static let URL_SCHEDULE = URL_KNU + "/wbbs/wbbs/user/yearSchedule/xmlResponse.action?schedule.search_date={YEAR-MONTH}"
+    static let URL_SCHEDULE = URL_KNU + "/wbbs/wbbs/user/yearSchedule/index.action?menu_idx=43&vo.search_year={YEAR}"
     static let URL_SHUTTLE = URL_KNU + "/wbbs/wbbs/contents/index.action?menu_url=intro/{SHUTTLE}&menu_idx=27"
     static let URL_KNU_NOTICE = URL_KNU + "/wbbs/wbbs/bbs/btin/list.action?bbs_cde=1&btin.page={PAGE}&popupDeco=false&btin.search_type=&btin.search_text=&menu_idx=67"
     static let URL_KNU_DORM_MEAL = "http://dorm.knu.ac.kr/xml/food.php?get_mode={ID}"

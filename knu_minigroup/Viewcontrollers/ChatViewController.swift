@@ -235,6 +235,14 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                 self.updateJumpToBottomButton()
             }
             .store(in: &cancellables)
+        viewModel.$isLeft
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isLeft in
+                if isLeft {
+                    self?.navigationController?.popViewController(animated: true)
+                }
+            }
+            .store(in: &cancellables)
         viewModel.$message
             .receive(on: DispatchQueue.main)
             .sink { [weak self] message in
@@ -287,7 +295,23 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         alert.addAction(UIAlertAction(title: "신고하기", style: .destructive) { [weak self] _ in
             self?.reportChat()
         })
+        // 그룹 채팅방은 그룹을 탈퇴하면 목록에서 빠지므로 1:1 채팅방에만 둔다
+        if !isGroupChat {
+            alert.addAction(UIAlertAction(title: "채팅방 나가기", style: .destructive) { [weak self] _ in
+                self?.showLeaveAlert()
+            })
+        }
         alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func showLeaveAlert() {
+        let alert = UIAlertController(title: "채팅방 나가기", message: "채팅방을 나가면 내 대화 내용이 모두 삭제되고 되돌릴 수 없습니다. 상대방의 대화 내용은 그대로 남습니다.", preferredStyle: .alert)
+
+        alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+        alert.addAction(UIAlertAction(title: "나가기", style: .destructive) { [weak self] _ in
+            self?.viewModel.deleteChatRoom()
+        })
         present(alert, animated: true)
     }
 

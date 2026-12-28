@@ -2,7 +2,7 @@
 //  ScheduleRemoteDataSource.swift
 //  knu_minigroup
 //
-//  Android의 data.remote.ScheduleRemoteDataSource 대응 (경북대 셔틀버스 페이지 HTML 파싱)
+//  Android의 data.remote.ScheduleRemoteDataSource 대응 (경북대 셔틀버스·학사일정 페이지 HTML 파싱)
 //
 
 import Foundation
@@ -90,5 +90,56 @@ class ScheduleRemoteDataSource {
                 callback(.failure(error))
             }
         }
+    }
+
+    // 선택한 달에 걸쳐 있는 학사일정을 가져온다
+    func getAcademicSchedule(year: Int, month: Int, callback: @escaping Callback<[[String: String]]>) {
+        callback(.loading)
+        HttpClient.request(EndPoint.URL_SCHEDULE.replacingOccurrences(of: "{YEAR}", with: String(year))) { result in
+            switch result {
+            case .success(let response):
+                if let range = response.range(of: "<div id=\"calendar\"") {
+                    callback(.success(ScheduleRemoteDataSource.parseSchedule(String(response[range.lowerBound...]), month: month)))
+                } else {
+                    callback(.failure(AppError(message: "학사일정을 불러오지 못했습니다.")))
+                }
+            case .failure(let error):
+                callback(.failure(error))
+            }
+        }
+    }
+
+    // 1년치 일정이 <li><span class="day">01.04(월)</span>시무식 (1.4.)</li> 형태로 내려온다. 이 중 선택한 달에 걸쳐 있는 일정만 고른다
+    private static func parseSchedule(_ html: String, month: Int) -> [[String: String]] {
+        return matches(of: "<li>\\s*<span class=\"day\">\\s*(\\d{2}\\.\\d{2})[^<]*</span>(.*?)</li>", in: html).compactMap { groups in
+            let start = groups[0]
+            let content = HtmlUtil.text(groups[1])
+            let end = endDate(start: start, content: content)
+
+            // 해를 넘기는 일정(12.28 ~ 01.04)은 끝나는 달이 더 작다
+            if let startMonth = Int(start.prefix(2)), let endMonth = Int(end.prefix(2)), startMonth == month || (startMonth < month && month <= endMonth) {
+                return ["날짜": start == end ? start : "\(start) ~ \(end)", "내용": content]
+            } else {
+                return nil
+            }
+        }
+    }
+
+    // 끝나는 날은 따로 내려오지 않으므로 기간(~)이 적힌 문구의 마지막 날짜를 쓴다
+    private static func endDate(start: String, content: String) -> String {
+        if content.contains("~"), let groups = matches(of: "(\\d{1,2})\\.\\s*(\\d{1,2})", in: content).last, let month = Int(groups[0]), let day = Int(groups[1]) {
+            return String(format: "%02d.%02d", month, day)
+        } else {
+            return start
+        }
+    }
+
+    // 정규식에 맞는 곳마다 괄호로 묶은 두 부분을 돌려준다
+    private static func matches(of pattern: String, in text: String) -> [[String]] {
+        let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators])
+
+        return regex?.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { match in
+            (1...2).map { index in Range(match.range(at: index), in: text).map { String(text[$0]) } ?? "" }
+        } ?? []
     }
 }

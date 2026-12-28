@@ -105,7 +105,7 @@ class UserRemoteDataSource {
 
     /// Users/{uid}에 저장된 이름. 클라이언트마다 저장 포맷이 달라(iOS는 name을 넣고, 구버전 안드로이드는
     /// FirebaseUser를 통째로 넣어 name이 없다) 이메일 아이디 → uid 순으로 물러난다.
-    private static func resolveName(_ dataSnapshot: DataSnapshot, uid: String) -> String {
+    static func resolveName(_ dataSnapshot: DataSnapshot, uid: String) -> String {
         if let name = dataSnapshot.childSnapshot(forPath: "name").value as? String, !name.isEmpty {
             return name
         }

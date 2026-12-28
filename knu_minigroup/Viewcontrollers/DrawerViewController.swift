@@ -15,11 +15,11 @@ import Combine
 class DrawerViewController: UITableViewController {
     @IBOutlet var drawerTableView: UITableView!
 
-    // Android activity_main_drawer.xml: 메인화면/본관게시판/시간표/도서관 좌석/통학버스 시간표/식단표/로그아웃
-    var menus = ["메인화면", "본관게시판", "시간표", "도서관 좌석", "통학버스 시간표", "식단표", "로그아웃"]
+    // Android activity_main_drawer.xml: 메인화면/본관게시판/시간표/도서관 좌석/통학버스 시간표/식단표/채팅 목록/로그아웃
+    var menus = ["메인화면", "본관게시판", "시간표", "도서관 좌석", "통학버스 시간표", "식단표", "채팅 목록", "로그아웃"]
 
     // "chair"는 iOS 16(SF Symbols 4)부터라 iOS 15에선 미표시 — 도서관 좌석은 studentdesk 사용
-    var menuIcons = ["house", "doc.text", "clock", "studentdesk", "bus", "fork.knife", "rectangle.portrait.and.arrow.right"]
+    var menuIcons = ["house", "doc.text", "clock", "studentdesk", "bus", "fork.knife", "bubble.left.and.bubble.right", "rectangle.portrait.and.arrow.right"]
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -111,6 +111,10 @@ class DrawerViewController: UITableViewController {
 
             drawerController.setDrawerState(.closed, animated: true)
         case 6:
+            drawerController.mainViewController = UINavigationController(rootViewController: ChatListViewController())
+
+            drawerController.setDrawerState(.closed, animated: true)
+        case 7:
             // Android MainActivity.logout 대응 — Firebase signOut + 사용자 정보 삭제 (자격증명 Keychain은 비밀번호 동기화용으로 유지)
             AuthRepository().logout()
             navigationController?.popViewController(animated: true)

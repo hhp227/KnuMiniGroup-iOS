@@ -17,6 +17,8 @@ class ChatViewModel {
 
     @Published private(set) var message: String?
 
+    @Published private(set) var isLeft = false
+
     let receiver: String
 
     let isGroupChat: Bool
@@ -129,5 +131,19 @@ class ChatViewModel {
             return
         }
         chatRepository.sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, text: trimmedMessage)
+    }
+
+    // 1:1 채팅방 나가기 — 화면을 벗어날 때 부르는 leaveChatRoom()과 달리 내 대화 내용을 지운다
+    func deleteChatRoom() {
+        chatRepository.leaveChatRoom(currentUserUid: user?.uid ?? "", receiver: receiver) { [weak self] result in
+            switch result {
+            case .loading:
+                break
+            case .success:
+                self?.isLeft = true
+            case .failure:
+                self?.message = "채팅방을 나가지 못했습니다."
+            }
+        }
     }
 }

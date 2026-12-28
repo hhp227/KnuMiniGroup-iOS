@@ -27,18 +27,4 @@ enum DateUtil {
             return formatter.string(from: date)
         }
     }
-
-    // 학사일정 XML의 날짜(yyyyMMdd)를 "yyyy.MM.dd"로 변환
-    static func getCalendarStamp(_ text: String) -> String {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard trimmed.count == 8 else {
-            return trimmed
-        }
-        let year = trimmed.prefix(4)
-        let month = trimmed.dropFirst(4).prefix(2)
-        let day = trimmed.suffix(2)
-
-        return "\(year).\(month).\(day)"
-    }
 }
