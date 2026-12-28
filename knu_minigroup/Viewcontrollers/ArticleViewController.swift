@@ -22,6 +22,8 @@ class ArticleViewController: UIViewController {
 
     @IBOutlet weak var toolbarBottomConstraint: NSLayoutConstraint!
 
+    private let youTubePlayerView = YouTubePlayerView()
+
     private var viewModel: ArticleViewModel!
 
     private var cancellables = Set<AnyCancellable>()
@@ -49,7 +51,10 @@ class ArticleViewController: UIViewController {
         inputTextView.translatesAutoresizingMaskIntoConstraints = false
 
         collectionView.register(ReplyCollectionViewCell.self, forCellWithReuseIdentifier: "replyCell")
-        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler)))
+        let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler))
+
+        tapGestureRecognizer.delegate = self
+        view.addGestureRecognizer(tapGestureRecognizer)
         setupSendButton()
         setupAuthorMenuIfNeeded()
         observeViewModel()
@@ -136,7 +141,8 @@ class ArticleViewController: UIViewController {
         writeViewController.groupId = pendingGroupId
         writeViewController.groupKey = pendingGroupKey
         writeViewController.articleKey = pendingArticleKey
-        writeViewController.contents = [WriteItem.TextItem(item.title ?? "", item.content ?? "")]
+        writeViewController.contents = [WriteItem.TextItem(item.title ?? "", item.content ?? "")] + item.images.map { WriteItem.RemoteImageItem($0) }
+        writeViewController.youTubeItem = item.youtube
         writeViewController.onArticleChanged = { [weak self] in
             self?.viewModel.refresh()
             self?.onArticleChanged?()
@@ -244,6 +250,13 @@ class ArticleViewController: UIViewController {
     }
 }
 
+extension ArticleViewController: UIGestureRecognizerDelegate {
+    // 영상 위의 터치는 키보드를 내리는 탭으로 가로채지 않고 플레이어에 넘긴다
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return touch.view?.isDescendant(of: youTubePlayerView) != true
+    }
+}
+
 extension ArticleViewController: UITextViewExtensionDelegate {
     func textViewDidChange(_ textView: UITextView) {
         updateSendButtonState()
@@ -287,7 +300,7 @@ extension ArticleViewController: UICollectionViewDataSource {
                 fatalError()
             }
             if let articleItem = currentArticleItem {
-                cell.bind(articleItem)
+                cell.bind(articleItem, youTubePlayerView: youTubePlayerView)
             }
             return cell
         }

@@ -12,11 +12,15 @@ class ImageLoader {
 
     private let cache = NSCache<NSString, UIImage>()
 
+    // 이미지 뷰마다 마지막으로 요청한 URL. 셀이 재사용된 뒤 늦게 도착한 이전 이미지를 버리는 데 쓴다
+    private let requestedUrls = NSMapTable<UIImageView, NSString>.weakToStrongObjects()
+
     private init() {
     }
 
     // placeholder: 로딩중·로딩 실패 시 보여줄 이미지, emptyImage: 등록된 이미지가 없을(URL이 빈) 때 보여줄 이미지
     func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage?, emptyImage: UIImage? = nil) {
+        requestedUrls.setObject(urlString as NSString?, forKey: imageView)
         guard let urlString = urlString, !urlString.isEmpty else {
             imageView.image = emptyImage ?? placeholder
             return
@@ -35,7 +39,9 @@ class ImageLoader {
             }
             self?.cache.setObject(image, forKey: urlString as NSString)
             DispatchQueue.main.async {
-                imageView?.image = image
+                if let imageView = imageView, self?.requestedUrls.object(forKey: imageView) == urlString as NSString {
+                    imageView.image = image
+                }
             }
         }.resume()
     }

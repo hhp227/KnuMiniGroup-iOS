@@ -40,7 +40,7 @@ class CreateArticleViewModel {
         self.articleRepository = ArticleRepository(groupId: groupId, key: groupKey)
     }
 
-    /// - Parameter contents: 작성 화면의 항목들. 첨부된 이미지는 순서대로 업로드한 뒤 URL 목록으로 넘긴다.
+    /// - Parameter contents: 작성 화면의 항목들. 새로 첨부한 이미지는 순서대로 업로드하고, 이미 올라가 있는 이미지는 그대로 두어 URL 목록으로 넘긴다.
     func actionSend(title: String, content: String, contents: [WriteItem] = []) {
         guard user != nil else {
             return
@@ -53,39 +53,36 @@ class CreateArticleViewModel {
             message = "내용을 입력하세요."
             return
         }
-        let images = contents.compactMap { item -> UIImage? in
-            if case let .ImageItem(image) = item {
-                return image
-            }
-            return nil
-        }
-
         isLoading = true
-        uploadImages(images, uploaded: []) { [weak self] imageList in
+        uploadImages(contents, uploaded: []) { [weak self] imageList in
             self?.submit(title: title, content: content, imageList: imageList)
         }
     }
 
     /// Android의 uploadProcess처럼 한 장씩 순서대로 올린다. 순서를 지켜야 본문의 이미지 순서가 유지된다.
-    private func uploadImages(_ images: [UIImage], uploaded: [String], completion: @escaping ([String]) -> Void) {
-        guard let image = images.first else {
-            completion(uploaded)
-            return
-        }
-        guard let imageData = image.jpegData(compressionQuality: 0.8) else {
-            uploadImages(Array(images.dropFirst()), uploaded: uploaded, completion: completion)
-            return
-        }
-        articleRepository.addArticleImage(cookie: preferenceManager.user?.uid, imageData: imageData) { [weak self] result in
-            switch result {
-            case .loading:
-                break
-            case .success(let imageUrl):
-                self?.uploadImages(Array(images.dropFirst()), uploaded: uploaded + [imageUrl], completion: completion)
-            case .failure(let error):
-                self?.isLoading = false
-                self?.message = error.localizedDescription
+    private func uploadImages(_ items: [WriteItem], uploaded: [String], completion: @escaping ([String]) -> Void) {
+        if let item = items.first {
+            let remaining = Array(items.dropFirst())
+
+            if case let .RemoteImageItem(imageUrl) = item {
+                uploadImages(remaining, uploaded: uploaded + [imageUrl], completion: completion)
+            } else if case let .ImageItem(image) = item, let imageData = image.jpegData(compressionQuality: 0.8) {
+                articleRepository.addArticleImage(cookie: preferenceManager.user?.uid, imageData: imageData) { [weak self] result in
+                    switch result {
+                    case .loading:
+                        break
+                    case .success(let imageUrl):
+                        self?.uploadImages(remaining, uploaded: uploaded + [imageUrl], completion: completion)
+                    case .failure(let error):
+                        self?.isLoading = false
+                        self?.message = error.localizedDescription
+                    }
+                }
+            } else {
+                uploadImages(remaining, uploaded: uploaded, completion: completion)
             }
+        } else {
+            completion(uploaded)
         }
     }
 

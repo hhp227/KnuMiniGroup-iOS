@@ -30,6 +30,7 @@
 		0A2186382579251A00ACD350 /* Tab4ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2186372579251A00ACD350 /* Tab4ViewController.swift */; };
 		0A236E8925F6638300C30737 /* ArticleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A236E8825F6638300C30737 /* ArticleViewController.swift */; };
 		0A25BED026651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */; };
+		C1D2E3F4A5B600450022AABB /* YouTubePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */; };
 		0A27191026175426009D919B /* WriteInputTextTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A27190F26175426009D919B /* WriteInputTextTableViewCell.swift */; };
 		0A28F36E2610BBBC00A89069 /* TimetableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A28F36D2610BBBC00A89069 /* TimetableViewController.swift */; };
 		0A2BEC7F28C346ED002610A8 /* RadioButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2BEC7E28C346ED002610A8 /* RadioButton.swift */; };
@@ -167,6 +168,7 @@
 		0A2186372579251A00ACD350 /* Tab4ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Tab4ViewController.swift; path = knu_minigroup/Viewcontrollers/Tab4ViewController.swift; sourceTree = SOURCE_ROOT; };
 		0A236E8825F6638300C30737 /* ArticleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleViewController.swift; path = knu_minigroup/Viewcontrollers/ArticleViewController.swift; sourceTree = SOURCE_ROOT; };
 		0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleDetailCollectionViewCell.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubePlayerView.swift; sourceTree = "<group>"; };
 		0A27190F26175426009D919B /* WriteInputTextTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WriteInputTextTableViewCell.swift; sourceTree = "<group>"; };
 		0A28F36D2610BBBC00A89069 /* TimetableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableViewController.swift; sourceTree = "<group>"; };
 		0A2BEC7E28C346ED002610A8 /* RadioButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioButton.swift; sourceTree = "<group>"; };
@@ -454,6 +456,7 @@
 				C1D2E3F4A5B600340022AAAA /* MainFeedCells.swift */,
 				0A414F142631D9460023B3D8 /* MemberCollectionViewCell.swift */,
 				0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */,
+				C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */,
 				0A159D4826653F3D00452ACA /* ReplyCollectionViewCell.swift */,
 				C1D2E3F4A5B60011002233AA /* PopularGroupSectionView.swift */,
 			);
@@ -737,6 +740,7 @@
 				0A21862F257924B700ACD350 /* Tab1ViewController.swift in Sources */,
 				0AA26C0224F22B9600FA4D5A /* LoginViewController.swift in Sources */,
 				0A25BED026651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift in Sources */,
+				C1D2E3F4A5B600450022AABB /* YouTubePlayerView.swift in Sources */,
 				0A3169D72628805E00737A51 /* GroupTableViewCell.swift in Sources */,
 				0A5D0F69250E317B008376EC /* UnivNoticeViewController.swift in Sources */,
 				0AAD5B06251A533F00B77FDA /* MainCollectionViewCell.swift in Sources */,

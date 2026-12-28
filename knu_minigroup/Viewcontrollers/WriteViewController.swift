@@ -26,6 +26,9 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     // 수정 모드일 경우에만 값이 있음
     var articleKey: String?
 
+    // 수정할 글에 첨부된 유튜브 영상. 넘기지 않으면 저장할 때 영상이 지워진다
+    var youTubeItem: YouTubeItem?
+
     // 작성/수정 완료 시 피드 갱신용 (Android의 CreateArticleActivity 결과 → refresh 대응)
     var onArticleChanged: (() -> Void)?
 
@@ -39,6 +42,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = CreateArticleViewModel(groupId: groupId, groupKey: groupKey, articleKey: articleKey)
+        viewModel.youTubeItem = youTubeItem
         tableView.delegate = self
         tableView.dataSource = self
 
@@ -100,7 +104,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
                 view.makeToast(message: "제목을 입력하세요.")
                 return
             }
-            guard !textInputCell.inputContentTextView.text.isEmpty else {
+            guard !textInputCell.inputContentTextView.text.isEmpty || youTubeItem != nil else {
                 view.makeToast(message: "내용을 입력하세요.")
                 return
             }
@@ -237,6 +241,9 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
         if case let .ImageItem(imageContent) = contents[indexPath.row] {
             let imageCrop = imageContent.size.width / imageContent.size.height
             return tableView.frame.width / imageCrop
+        } else if case .RemoteImageItem = contents[indexPath.row] {
+            // 받기 전에는 원본 비율을 알 수 없어 상세 화면처럼 16:9로 둔다
+            return tableView.frame.width * 9 / 16
         } else {
             return UITableView.automaticDimension
         }
@@ -287,7 +294,9 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
             let cell = tableView.dequeueReusableCell(withIdentifier: "image", for: indexPath) as? ImageTableViewCell
             
             if case let .ImageItem(imageContent) = contents[indexPath.row] {
-                cell?.contentImageView.image = imageContent
+                cell?.contentImageView.loadImage(nil, emptyImage: imageContent)
+            } else if case let .RemoteImageItem(imageUrl) = contents[indexPath.row] {
+                cell?.contentImageView.loadImage(imageUrl)
             }
             return cell!
         }

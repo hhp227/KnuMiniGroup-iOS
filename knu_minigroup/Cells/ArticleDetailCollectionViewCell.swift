@@ -6,7 +6,7 @@
 //  Copyright © 2021 홍희표. All rights reserved.
 //
 //  게시글 상세 헤더 셀 — Android article_detail.xml 대응 (코드 기반 동적 레이아웃)
-//  본문 링크 클릭 가능, 첨부 이미지는 전부 세로로 나열
+//  본문 링크 클릭 가능, 첨부 이미지와 유튜브 영상은 전부 세로로 나열
 //
 
 import UIKit
@@ -23,6 +23,9 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
     let contentTextView = UITextView()
 
     private var articleImageViews = [UIImageView]()
+
+    // 화면이 하나만 만들어 넘겨준다. 셀이 다시 만들어져도 재생이 끊기지 않는다
+    private var youTubePlayerView: YouTubePlayerView?
 
     private let separatorView = UIView()
 
@@ -70,7 +73,7 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         contentView.addSubview(separatorView)
     }
 
-    func bind(_ articleItem: ArticleItem) {
+    func bind(_ articleItem: ArticleItem, youTubePlayerView: YouTubePlayerView) {
         setupViews()
         self.articleItem = articleItem
 
@@ -93,6 +96,14 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
             if index < articleItem.images.count {
                 imageView.loadImage(articleItem.images[index])
             }
+        }
+        if let videoId = articleItem.youtube?.videoId {
+            self.youTubePlayerView = youTubePlayerView
+            contentView.addSubview(youTubePlayerView)
+            youTubePlayerView.load(videoId: videoId)
+        } else {
+            self.youTubePlayerView = nil
+            youTubePlayerView.removeFromSuperview()
         }
         setNeedsLayout()
     }
@@ -118,12 +129,22 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         } else {
             contentTextView.isHidden = true
         }
-        for imageView in articleImageViews where !imageView.isHidden {
+        for attachmentView in attachmentViews {
             y += 10
-            imageView.frame = CGRect(x: Self.horizontalInset, y: y, width: width - Self.horizontalInset * 2, height: Self.imageHeight(width: width))
+            attachmentView.frame = CGRect(x: Self.horizontalInset, y: y, width: width - Self.horizontalInset * 2, height: Self.imageHeight(width: width))
             y += Self.imageHeight(width: width)
         }
         separatorView.frame = CGRect(x: 0, y: contentView.bounds.height - 0.5, width: width, height: 0.5)
+    }
+
+    // 유튜브 영상은 글을 쓸 때 정한 위치(앞에 놓이는 이미지 수)에 둔다. 이미지가 줄어 위치가 이미지 수를 넘으면 맨 뒤에 둔다
+    private var attachmentViews: [UIView] {
+        var views: [UIView] = articleImageViews.filter { !$0.isHidden }
+
+        if let youTubePlayerView = youTubePlayerView {
+            views.insert(youTubePlayerView, at: min(max(articleItem?.youtube?.position ?? 0, 0), views.count))
+        }
+        return views
     }
 
     // 셀 전체 높이 — layoutSubviews와 동일 수식 유지
@@ -133,7 +154,9 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         if let content = item.content, !content.isEmpty {
             height += 10 + textHeight(content, width: width - horizontalInset * 2) + 5
         }
-        height += CGFloat(item.images.count) * (10 + imageHeight(width: width))
+        let attachmentCount = item.images.count + (item.youtube?.videoId != nil ? 1 : 0)
+
+        height += CGFloat(attachmentCount) * (10 + imageHeight(width: width))
         return height + 12
     }
 
