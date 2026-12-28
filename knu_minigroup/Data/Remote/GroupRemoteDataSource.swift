@@ -130,23 +130,22 @@ class GroupRemoteDataSource {
         })
     }
 
-    // LMS 소모임 정보 조회 (서버 폐쇄)
-    func getGroup(cookie: String?, groupId: String, groupImage: String?, callback: @escaping Callback<GroupItem>) {
-        callback(.loading)
-        HttpClient.request(EndPoint.MODIFY_GROUP + "?CLUB_GRP_ID=" + groupId, headers: ["Cookie": cookie ?? ""]) { result in
-            switch result {
-            case .success(let response):
-                var groupItem = GroupItem()
-
-                groupItem.id = groupId
-                groupItem.image = groupImage
-                groupItem.name = HtmlUtil.inputValue(byId: "wrtGroup", in: response)
-                groupItem.joinType = "0"
-                callback(.success(groupItem))
-            case .failure(let error):
-                callback(.failure(error))
-            }
+    // 소모임 설정의 모임정보 (Android getGroup 대응)
+    func getGroup(groupKey: String, callback: @escaping Callback<GroupItem>) {
+        guard !groupKey.isEmpty else {
+            callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+            return
         }
+        callback(.loading)
+        Database.database().reference(withPath: "Groups").child(groupKey).observeSingleEvent(of: .value, with: { dataSnapshot in
+            if let groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) {
+                callback(.success(groupItem))
+            } else {
+                callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+            }
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
     }
 
     func addGroup(user: User, groupName: String, description: String, imageData: Data?, type: String, callback: @escaping Callback<(key: String, value: GroupItem)>) {

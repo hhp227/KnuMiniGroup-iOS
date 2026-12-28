@@ -20,6 +20,8 @@ class AuthRepository {
 
     private let local = AuthLocalDataSource()
 
+    private let profileRepository = ProfileRepository()
+
     /// Firebase 우선 로그인.
     /// 1) Firebase signIn 성공 → 끝 (SSO 안 탐 — 평상시 경로)
     /// 2) 실패 → KNU SSO로 재학생 인증 → Firebase 가입 (최초 로그인)
@@ -104,7 +106,7 @@ class AuthRepository {
         remote.register(email: id + "@knu.ac.kr", password: password) { result in
             switch result {
             case .success(let firebaseUser):
-                self.finishLogin(firebaseUser: firebaseUser, id: id, password: password, callback: callback)
+                self.finishLogin(firebaseUser: firebaseUser, id: id, password: password, isRegistered: id != "TestUser", callback: callback)
             case .failure(let error):
                 let nsError = error as NSError
 
@@ -172,20 +174,37 @@ class AuthRepository {
         }
     }
 
-    private func finishLogin(firebaseUser: FirebaseAuth.User, id: String, password: String, callback: @escaping Callback<User>) {
+    private func finishLogin(firebaseUser: FirebaseAuth.User, id: String, password: String, isRegistered: Bool = false, callback: @escaping Callback<User>) {
         let email = id + "@knu.ac.kr"
         var user = User()
 
         user.uid = firebaseUser.uid
         user.userId = id
         user.password = ""
-        user.name = id
-        user.number = "2022000000"
-        user.phoneNumber = "010-0000-0000"
+        user.name = id // 학교 정보를 받아오면 실명으로 바뀐다
         user.email = email
         local.putCredentials(id: id, password: password)
         local.storeUser(user)
-        remote.saveUserToFirebase(uid: firebaseUser.uid, id: id, email: email)
-        callback(.success(user))
+        remote.saveUserToFirebase(uid: firebaseUser.uid, email: email)
+
+        // 최초 가입이면 학교에서 정보를 받아오고, 그 뒤로는 Firebase에 저장해 둔 값을 읽는다.
+        // 어느 쪽이 실패해도 로그인은 진행한다 — 프로필 화면에서 다시 동기화할 수 있다
+        let onProfile: Callback<User> = { result in
+            switch result {
+            case .loading:
+                break
+            case .success(let user):
+                callback(.success(user))
+            case .failure(let error):
+                print("학교 정보를 불러오지 못했습니다: \(error.localizedDescription)")
+                callback(.success(user))
+            }
+        }
+
+        if isRegistered {
+            profileRepository.syncSchoolProfile(callback: onProfile)
+        } else {
+            profileRepository.getSchoolProfile(callback: onProfile)
+        }
     }
 }

@@ -14,8 +14,24 @@ class UserRepository {
         self.userRemoteDataSource = UserRemoteDataSource(groupKey: groupKey)
     }
 
-    func getManagedMemberList(cookie: String?, groupId: String, callback: @escaping Callback<[MemberItem]>) {
-        userRemoteDataSource.getManagedMemberList(cookie: cookie, groupId: groupId, callback: callback)
+    var isStopRequestMore: Bool {
+        return userRemoteDataSource.isStopRequestMore
+    }
+
+    func resetPaging() {
+        userRemoteDataSource.resetPaging()
+    }
+
+    func getManagedMemberList(callback: @escaping Callback<[MemberItem]>) {
+        userRemoteDataSource.getManagedMemberList(callback: callback)
+    }
+
+    func approveMember(uid: String, callback: @escaping Callback<Bool>) {
+        userRemoteDataSource.approveMember(uid: uid, callback: callback)
+    }
+
+    func rejectMember(uid: String, callback: @escaping Callback<Bool>) {
+        userRemoteDataSource.rejectMember(uid: uid, callback: callback)
     }
 
     func getUserList(limit: Int, callback: @escaping Callback<[(key: String, value: MemberItem)]>) {

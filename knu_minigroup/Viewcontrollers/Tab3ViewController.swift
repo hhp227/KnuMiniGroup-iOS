@@ -69,6 +69,12 @@ extension Tab3ViewController {
         alert.addAction(UIAlertAction(title: "취소", style: .cancel))
         present(alert, animated: true)
     }
+
+    func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        if indexPath.item == viewModel.memberItemList.count - 1 {
+            viewModel.fetchNextPage()
+        }
+    }
 }
 
 extension Tab3ViewController: UICollectionViewDataSource {

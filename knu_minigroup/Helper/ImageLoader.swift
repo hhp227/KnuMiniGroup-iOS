@@ -45,6 +45,14 @@ class ImageLoader {
             }
         }.resume()
     }
+
+    // 같은 URL의 이미지가 바뀌었을 때 캐시와 이미 떠 있는 화면을 함께 바꾼다
+    func replace(_ image: UIImage, for urlString: String) {
+        cache.setObject(image, forKey: urlString as NSString)
+        for case let imageView as UIImageView in requestedUrls.keyEnumerator() where requestedUrls.object(forKey: imageView) == urlString as NSString {
+            imageView.image = image
+        }
+    }
 }
 
 extension UIImageView {

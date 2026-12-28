@@ -22,7 +22,10 @@ struct MemberItem {
 
     var regDate: String?
 
-    init(uid: String?, name: String?, value: String? = nil, stuNum: String? = nil, dept: String? = nil, div: String? = nil, regDate: String? = nil) {
+    // 가입 승인을 기다리는 중인지
+    var isPending: Bool
+
+    init(uid: String?, name: String?, value: String? = nil, stuNum: String? = nil, dept: String? = nil, div: String? = nil, regDate: String? = nil, isPending: Bool = false) {
         self.uid = uid
         self.name = name
         self.value = value
@@ -30,5 +33,6 @@ struct MemberItem {
         self.dept = dept
         self.div = div
         self.regDate = regDate
+        self.isPending = isPending
     }
 }

@@ -19,18 +19,122 @@ class UserRemoteDataSource {
         self.groupKey = groupKey
     }
 
-    // LMS 멤버 관리 목록 (서버 폐쇄 — Android와 동일하게 요청은 시도하며 실패시 onFailure)
-    func getManagedMemberList(cookie: String?, groupId: String, callback: @escaping Callback<[MemberItem]>) {
-        callback(.loading)
-        HttpClient.request(EndPoint.GROUP_MEMBER_LIST, method: "POST", headers: ["Cookie": cookie ?? ""], formParams: ["CLUB_GRP_ID": groupId]) { result in
-            switch result {
-            case .success:
-                // LMS 서버 폐쇄로 응답 파싱은 생략하고 빈 목록 반환
-                callback(.success([]))
-            case .failure(let error):
-                callback(.failure(error))
-            }
+    func resetPaging() {
+        lastKey = nil
+        isStopRequestMore = false
+    }
+
+    /// 소모임 설정의 회원 목록. 관리자(그룹을 만든 사람), 가입대기, 회원 순으로 두고 같은 구분 안에서는 이름순으로 정렬한다.
+    func getManagedMemberList(callback: @escaping Callback<[MemberItem]>) {
+        guard let groupKey = groupKey, !groupKey.isEmpty else {
+            callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+            return
         }
+        callback(.loading)
+        Database.database().reference(withPath: "Groups").child(groupKey).observeSingleEvent(of: .value, with: { dataSnapshot in
+            guard let groupItem = GroupItem(dictionary: dataSnapshot.value as? [String: Any]) else {
+                callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+                return
+            }
+            let members = groupItem.members ?? [:]
+            let uidList = Array(members.keys)
+
+            guard !uidList.isEmpty else {
+                callback(.success([]))
+                return
+            }
+            let usersReference = Database.database().reference(withPath: "Users")
+            var rankedMembers = [(rank: Int, item: MemberItem)]()
+            var remaining = uidList.count
+            let complete: (String, String, String?) -> Void = { uid, name, email in
+                let isAuthor = uid == groupItem.authorUid
+                let isPending = !isAuthor && members[uid] == false
+                let rank = isAuthor ? 0 : isPending ? 1 : 2
+                // 가입 시각 기록이 생기기 전에 만든 그룹의 관리자는 그룹 생성 시각으로 대신한다
+                let joinTime = groupItem.joinTimes?[uid] ?? (isAuthor && groupItem.timestamp > 0 ? groupItem.timestamp : nil)
+
+                rankedMembers.append((rank, MemberItem(
+                    uid: uid,
+                    name: name,
+                    dept: email,
+                    div: ["관리자", "가입대기", "회원"][rank],
+                    regDate: joinTime.map(UserRemoteDataSource.formatDate) ?? "-",
+                    isPending: isPending
+                )))
+                remaining -= 1
+                if remaining == 0 {
+                    callback(.success(rankedMembers.sorted {
+                        $0.rank != $1.rank ? $0.rank < $1.rank : ($0.item.name ?? "") < ($1.item.name ?? "")
+                    }.map { $0.item }))
+                }
+            }
+
+            for uid in uidList {
+                usersReference.child(uid).observeSingleEvent(of: .value, with: { userSnapshot in
+                    complete(uid, UserRemoteDataSource.resolveName(userSnapshot, uid: uid), userSnapshot.childSnapshot(forPath: "email").value as? String)
+                }, withCancel: { _ in
+                    complete(uid, uid, nil) // 이름을 못 읽어도 멤버 자체는 보여준다
+                })
+            }
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
+
+    private static func formatDate(_ timestamp: Int64) -> String {
+        let dateFormatter = DateFormatter()
+
+        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dateFormatter.dateFormat = "yyyy.MM.dd HH:mm"
+        return dateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000))
+    }
+
+    func approveMember(uid: String, callback: @escaping Callback<Bool>) {
+        updatePendingMember(uid: uid, callback: callback) { groupKey in
+            return [
+                "Groups/\(groupKey)/members/\(uid)": true,
+                "Groups/\(groupKey)/joinTimes/\(uid)": ServerValue.timestamp(),
+                "UserGroupList/\(uid)/\(groupKey)": true
+            ]
+        }
+    }
+
+    // 신청할 때 늘어난 memberCount도 되돌린다
+    func rejectMember(uid: String, callback: @escaping Callback<Bool>) {
+        updatePendingMember(uid: uid, callback: callback) { groupKey in
+            return [
+                "Groups/\(groupKey)/members/\(uid)": NSNull(),
+                "Groups/\(groupKey)/joinTimes/\(uid)": NSNull(),
+                "Groups/\(groupKey)/memberCount": ServerValue.increment(-1),
+                "UserGroupList/\(uid)/\(groupKey)": NSNull()
+            ]
+        }
+    }
+
+    /// 아직 승인 대기 중일 때만 반영한다. 그 사이 신청을 취소했거나 이미 처리했으면 그대로 둔다.
+    private func updatePendingMember(uid: String, callback: @escaping Callback<Bool>, updates: @escaping (String) -> [String: Any]) {
+        guard let groupKey = groupKey, !groupKey.isEmpty else {
+            callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+            return
+        }
+        let databaseReference = Database.database().reference()
+
+        callback(.loading)
+        databaseReference.child("Groups/\(groupKey)/members/\(uid)").observeSingleEvent(of: .value, with: { dataSnapshot in
+            guard let isJoined = dataSnapshot.value as? Bool, !isJoined else {
+                callback(.failure(AppError(message: "이미 처리되었거나 취소된 신청입니다.")))
+                return
+            }
+            databaseReference.updateChildValues(updates(groupKey)) { error, _ in
+                if let error = error {
+                    callback(.failure(error))
+                } else {
+                    callback(.success(true))
+                }
+            }
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
     }
 
     /// 그룹 멤버 목록 (Groups/{key}/members 기반, 페이징).
@@ -59,11 +163,17 @@ class UserRemoteDataSource {
                     uidList.insert(snapshot.key, at: 0)
                 }
             }
-            if newLastKey == nil {
-                self?.isStopRequestMore = true
+            guard let self = self else {
+                return
             }
-            self?.lastKey = newLastKey // 다음 페이지 요청을 위해 키 업데이트
-            self?.fetchMemberNames(uidList: uidList, callback: callback)
+            self.isStopRequestMore = Int(dataSnapshot.childrenCount) < limit
+            self.lastKey = newLastKey // 다음 페이지 요청을 위해 키 업데이트
+            // 한 페이지가 모두 신청중이면 보여줄 멤버가 나오거나 끝에 닿을 때까지 이어서 읽는다
+            if uidList.isEmpty && !self.isStopRequestMore {
+                self.getUserList(limit: limit, callback: callback)
+            } else {
+                self.fetchMemberNames(uidList: uidList, callback: callback)
+            }
         }, withCancel: { error in
             callback(.failure(error))
         })

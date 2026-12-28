@@ -32,6 +32,14 @@ class CreateViewController: UIViewController {
 
     private var joinTypeRadioButtons = [RadioButton]()
 
+    // 스토리보드의 커버 이미지 — 아웃렛이 없어 화면에서 찾는다
+    private lazy var coverImageView = view.subviews.compactMap { $0 as? UIImageView }.first
+
+    private lazy var imagePicker = ImagePicker(viewController: self) { [weak self] image in
+        self?.viewModel.image = image
+        self?.coverImageView?.image = image
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         textFieldGroupTitle.delegate = self
@@ -40,6 +48,9 @@ class CreateViewController: UIViewController {
         setupViews()
         observeViewModel()
         setupJoinTypeRadioButtons()
+        coverImageView?.isUserInteractionEnabled = true
+        coverImageView?.accessibilityLabel = "커버 이미지"
+        coverImageView?.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(coverImageClick)))
         view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler)))
     }
 
@@ -94,6 +105,17 @@ class CreateViewController: UIViewController {
 
     @objc private func tapGestureHandler() {
         view.endEditing(true)
+    }
+
+    @objc private func coverImageClick() {
+        guard let coverImageView = coverImageView else {
+            return
+        }
+        view.endEditing(true)
+        imagePicker.show(title: "이미지 선택", sourceView: coverImageView) { [weak self] in
+            self?.viewModel.image = nil
+            self?.coverImageView?.image = UIImage(named: "add_photo")
+        }
     }
 
     @IBAction func actionSend(_ sender: UIBarButtonItem) {

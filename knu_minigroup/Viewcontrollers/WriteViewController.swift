@@ -26,7 +26,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     // 수정 모드일 경우에만 값이 있음
     var articleKey: String?
 
-    // 수정할 글에 첨부된 유튜브 영상. 넘기지 않으면 저장할 때 영상이 지워진다
+    // 수정할 글에 첨부된 유튜브 영상. 넘기지 않으면 저장할 때 영상이 지워진다. 화면이 열리면 contents로 옮겨진다
     var youTubeItem: YouTubeItem?
 
     // 작성/수정 완료 시 피드 갱신용 (Android의 CreateArticleActivity 결과 → refresh 대응)
@@ -42,7 +42,10 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = CreateArticleViewModel(groupId: groupId, groupKey: groupKey, articleKey: articleKey)
-        viewModel.youTubeItem = youTubeItem
+        // 글 항목 다음부터가 첨부이므로, 저장된 위치(앞에 있는 이미지 수)에 하나를 더한 자리에 넣는다
+        if let youTubeItem = youTubeItem {
+            contents.insert(WriteItem.VideoItem(youTubeItem), at: min(max(youTubeItem.position, 0) + 1, contents.count))
+        }
         tableView.delegate = self
         tableView.dataSource = self
 
@@ -104,7 +107,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
                 view.makeToast(message: "제목을 입력하세요.")
                 return
             }
-            guard !textInputCell.inputContentTextView.text.isEmpty || youTubeItem != nil else {
+            guard !textInputCell.inputContentTextView.text.isEmpty || hasVideo else {
                 view.makeToast(message: "내용을 입력하세요.")
                 return
             }
@@ -143,8 +146,40 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
         showAlert(title: "이미지 선택", style: UIAlertController.Style.actionSheet, galleryAction, cameraAction, cancelAction)
     }
     
+    private var hasVideo: Bool {
+        return contents.contains {
+            if case .VideoItem = $0 {
+                return true
+            } else {
+                return false
+            }
+        }
+    }
+
+    private func searchVideo() {
+        guard !hasVideo else {
+            view.makeToast(message: "동영상은 하나만 첨부 할수 있습니다.")
+            return
+        }
+        let youtubeSearchViewController = YoutubeSearchViewController()
+
+        youtubeSearchViewController.onSelect = { [weak self] youTubeItem in
+            self?.appendVideo(youTubeItem)
+        }
+        navigationController?.pushViewController(youtubeSearchViewController, animated: true)
+    }
+
+    private func appendVideo(_ youTubeItem: YouTubeItem) {
+        contents.append(WriteItem.VideoItem(youTubeItem))
+        tableView.insertRows(at: [IndexPath(row: contents.count - 1, section: 0)], with: .automatic)
+    }
+
     @IBAction func actionVideo(_ sender: UIButton) {
-        showAlert(title: "동영상 선택", style: UIAlertController.Style.actionSheet, UIAlertAction(title: "유튜브", style: UIAlertAction.Style.default, handler: nil), UIAlertAction(title: "취소", style: UIAlertAction.Style.cancel, handler: nil))
+        let youTubeAction = UIAlertAction(title: "유튜브", style: UIAlertAction.Style.default) { [weak self] _ in
+            self?.searchVideo()
+        }
+
+        showAlert(title: "동영상 선택", style: UIAlertController.Style.actionSheet, youTubeAction, UIAlertAction(title: "취소", style: UIAlertAction.Style.cancel, handler: nil))
     }
     
     /*
@@ -244,6 +279,8 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
         } else if case .RemoteImageItem = contents[indexPath.row] {
             // 받기 전에는 원본 비율을 알 수 없어 상세 화면처럼 16:9로 둔다
             return tableView.frame.width * 9 / 16
+        } else if case .VideoItem = contents[indexPath.row] {
+            return tableView.frame.width * 9 / 16
         } else {
             return UITableView.automaticDimension
         }
@@ -293,10 +330,14 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
         } else {
             let cell = tableView.dequeueReusableCell(withIdentifier: "image", for: indexPath) as? ImageTableViewCell
             
+            cell?.isVideo = false
             if case let .ImageItem(imageContent) = contents[indexPath.row] {
                 cell?.contentImageView.loadImage(nil, emptyImage: imageContent)
             } else if case let .RemoteImageItem(imageUrl) = contents[indexPath.row] {
                 cell?.contentImageView.loadImage(imageUrl)
+            } else if case let .VideoItem(youTubeItem) = contents[indexPath.row] {
+                cell?.isVideo = true
+                cell?.contentImageView.loadImage(youTubeItem.thumbnail)
             }
             return cell!
         }

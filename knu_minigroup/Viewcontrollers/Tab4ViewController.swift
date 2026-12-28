@@ -22,6 +22,9 @@ class Tab4ViewController: TabViewController {
 
     var groupKey = ""
 
+    // 소모임 설정에서 모임정보를 수정했을 때
+    var onGroupChanged: ((GroupItem) -> Void)?
+
     private(set) var viewModel: Tab4ViewModel!
 
     private var cancellables = Set<AnyCancellable>()
@@ -198,9 +201,11 @@ class Tab4ViewController: TabViewController {
         present(alert, animated: true)
     }
 
-    // LMS 서버 폐쇄로 소모임 수정 기능은 iOS에서 아직 지원하지 않음 (CreateGroupViewModel의 이미지 업로드와 동일한 방침)
     @objc private func groupSettingsClick() {
-        view.makeToast(message: "현재 지원되지 않는 기능입니다.")
+        let settingsViewController = SettingsViewController(groupKey: groupKey)
+
+        settingsViewController.onGroupChanged = onGroupChanged
+        pushDelegateFunc?(settingsViewController)
     }
 
     @objc private func noticeClick() {

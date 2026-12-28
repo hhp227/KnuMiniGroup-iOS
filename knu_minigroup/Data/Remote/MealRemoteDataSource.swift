@@ -8,6 +8,8 @@
 import Foundation
 
 class MealRemoteDataSource {
+    private static let emptyDormMealList = [String](repeating: "등록된 식단이 없습니다.", count: 3)
+
     func getStudentMealList(id: Int, callback: @escaping Callback<[(key: String, value: String)]>) {
         let endPoint = EndPoint.URL_KNU_MEAL.replacingOccurrences(of: "{ID}", with: String(id))
 
@@ -48,8 +50,8 @@ class MealRemoteDataSource {
         }
     }
 
-    func getBTLDormMealList(callback: @escaping Callback<[String]>) {
-        let endPoint = EndPoint.URL_KNU_DORM_MEAL.replacingOccurrences(of: "{ID}", with: "3")
+    func getDormMealList(id: String, callback: @escaping Callback<[String]>) {
+        let endPoint = EndPoint.URL_KNU_DORM_MEAL.replacingOccurrences(of: "{ID}", with: id)
 
         callback(.loading)
         HttpClient.request(endPoint) { result in
@@ -58,11 +60,23 @@ class MealRemoteDataSource {
                 let parser = MealXMLParser()
                 let mealList = parser.parseDataTags(response).map(HtmlUtil.text(_:))
 
-                callback(.success(mealList.isEmpty ? [
-                    "등록된 식단이 없습니다.",
-                    "등록된 식단이 없습니다.",
-                    "등록된 식단이 없습니다."
-                ] : mealList))
+                callback(.success(mealList.isEmpty ? MealRemoteDataSource.emptyDormMealList : mealList))
+            case .failure(let error):
+                callback(.failure(error))
+            }
+        }
+    }
+
+    // 상주생활관은 홈페이지의 두 번째 표에서 식단을 읽는다. 2026-12 현재 학교가 이 주소를 닫아 빈 식단으로 나온다
+    func getSCDormMealList(callback: @escaping Callback<[String]>) {
+        callback(.loading)
+        HttpClient.request(EndPoint.URL_KNU_SC_DORM_MEAL) { result in
+            switch result {
+            case .success(let response):
+                let tables = HtmlUtil.tables(in: response)
+                let mealList = tables.count > 1 ? HtmlUtil.cells(in: tables[1], tag: "p") : []
+
+                callback(.success(mealList.isEmpty ? MealRemoteDataSource.emptyDormMealList : mealList))
             case .failure(let error):
                 callback(.failure(error))
             }

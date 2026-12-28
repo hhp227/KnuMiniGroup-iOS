@@ -10,6 +10,9 @@ import Foundation
 class PreferenceManager {
     static let shared = PreferenceManager()
 
+    // 저장된 사용자 정보가 바뀌었을 때 — 늘 떠 있는 드로어가 이름을 갱신하는 데 쓴다
+    static let userDidChangeNotification = Notification.Name("PreferenceManager.userDidChange")
+
     private static let KEY_USER_ID = "usr_id"
     private static let KEY_USER_PASSWORD = "usr_pwd"
     private static let KEY_USER_NAME = "usr_nm"
@@ -39,6 +42,7 @@ class PreferenceManager {
         defaults.set(user.userIp, forKey: PreferenceManager.KEY_USER_IP)
         defaults.set(user.campus, forKey: PreferenceManager.KEY_USER_CAMPUS)
         defaults.set(user.phoneNumber, forKey: PreferenceManager.KEY_HP)
+        NotificationCenter.default.post(name: PreferenceManager.userDidChangeNotification, object: nil)
     }
 
     var user: User? {

@@ -52,6 +52,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         setupCollectionView()
         collectionView.register(MainCollectionReusableView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "GroupCollectionViewHeader")
         collectionView.register(MainSectionHeaderView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "MainSectionHeader")
+        collectionView.register(NativeAdCollectionViewCell.self, forCellWithReuseIdentifier: "nativeAdCell")
         collectionView.register(RecentArticleCell.self, forCellWithReuseIdentifier: "recentArticleCell")
         collectionView.register(RecommendedGroupListCell.self, forCellWithReuseIdentifier: "recommendedGroupListCell")
         addRefreshControl()
@@ -183,6 +184,13 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.collectionView.reloadData()
+                self?.viewModel.fetchNativeAd()
+            }
+            .store(in: &cancellables)
+        viewModel.$nativeAd
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.collectionView.reloadData()
             }
             .store(in: &cancellables)
         viewModel.$popularItemList
@@ -240,7 +248,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         }
         switch MainSection(rawValue: section) {
         case .groups:
-            return viewModel.groupItemList.count
+            return viewModel.groupItemList.count + (viewModel.hasAdvertisement ? 1 : 0)
         case .recentArticles:
             // 글이 없으면 섹션(헤더 포함)을 숨긴다
             return viewModel.recentArticleItemList?.count ?? 0
@@ -254,7 +262,10 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         switch MainSection(rawValue: indexPath.section) {
         case .groups:
-            openGroup(viewModel.groupItemList[indexPath.item])
+            // 마지막 칸이 광고면 누른 것은 광고 SDK가 처리한다
+            if indexPath.item < viewModel.groupItemList.count {
+                openGroup(viewModel.groupItemList[indexPath.item])
+            }
         case .recentArticles:
             if let recentArticleItemList = viewModel.recentArticleItemList, indexPath.item < recentArticleItemList.count {
                 openArticle(recentArticleItemList[indexPath.item])
@@ -316,6 +327,12 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             }
             return cell
         default:
+            guard indexPath.item < viewModel.groupItemList.count else {
+                let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "nativeAdCell", for: indexPath)
+
+                (cell as? NativeAdCollectionViewCell)?.bind(viewModel.nativeAd, rootViewController: self)
+                return cell
+            }
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath)
 
             (cell as? MainCollectionViewCell)?.bind(viewModel.groupItemList[indexPath.item].value)

@@ -37,6 +37,12 @@ class DrawerViewController: UITableViewController {
                 self?.presentPushedNotification()
             }
             .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: PreferenceManager.userDidChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.tableView.reloadData()
+            }
+            .store(in: &cancellables)
     }
 
     private func presentPushedNotification() {
@@ -593,7 +599,7 @@ class BusViewController: DrawerTabsViewController {
     }
 }
 
-// MARK: - 식단표 (Android의 MealFragment 대응 — DC/SC 기숙사는 iOS 데이터소스 미구현으로 제외)
+// MARK: - 식단표 (Android의 MealFragment 대응)
 
 class MealViewController: DrawerTabsViewController {
     // Android MealViewModel의 학생식당 페이지 목록과 동일
@@ -612,12 +618,13 @@ class MealViewController: DrawerTabsViewController {
 
     private let studentViewModel = StudentMealViewModel()
 
-    private let btlViewModel = BTLDormMealViewModel()
+    private let dormViewModels = DormMealType.allCases.map(DormMealViewModel.init(type:))
 
-    private var isBTLSelected = false
+    // 기숙사 탭을 보고 있을 때만 값이 있다
+    private var selectedDormViewModel: DormMealViewModel?
 
     init() {
-        super.init(navTitle: "식단표", tabTitles: Self.studentPages.map { $0.title } + ["BTL"])
+        super.init(navTitle: "식단표", tabTitles: Self.studentPages.map { $0.title } + DormMealType.allCases.map { $0.title })
     }
 
     required init?(coder: NSCoder) {
@@ -638,52 +645,57 @@ class MealViewController: DrawerTabsViewController {
                 self?.showToastIfNeeded(message)
             }
             .store(in: &cancellables)
-        btlViewModel.$mealList
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.tableView.reloadData()
-            }
-            .store(in: &cancellables)
-        btlViewModel.$message
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] message in
-                self?.showToastIfNeeded(message)
-            }
-            .store(in: &cancellables)
+        for dormViewModel in dormViewModels {
+            dormViewModel.$mealList
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    self?.tableView.reloadData()
+                }
+                .store(in: &cancellables)
+            dormViewModel.$message
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] message in
+                    self?.showToastIfNeeded(message)
+                }
+                .store(in: &cancellables)
+        }
     }
 
     override func didSelectTab(_ index: Int) {
-        isBTLSelected = index == Self.studentPages.count
-        if isBTLSelected {
-            btlViewModel.fetchMealList()
+        if index >= Self.studentPages.count {
+            let dormViewModel = dormViewModels[index - Self.studentPages.count]
+
+            selectedDormViewModel = dormViewModel
+            dormViewModel.fetchMealList()
         } else {
+            selectedDormViewModel = nil
             studentViewModel.fetchMealList(id: Self.studentPages[index].id)
         }
         tableView.reloadData()
     }
 
-    // 아침/점심/저녁 3섹션 (BTL 응답이 3건이 아니면 단일 섹션)
-    private var btlHasMealTimeSections: Bool {
-        return btlViewModel.mealList.count == 3
+    // 아침/점심/저녁 3섹션 (기숙사 응답이 3건이 아니면 단일 섹션)
+    private func hasMealTimeSections(_ dormViewModel: DormMealViewModel) -> Bool {
+        return dormViewModel.mealList.count == 3
     }
 
     func numberOfSections(in tableView: UITableView) -> Int {
-        if isBTLSelected {
-            return btlHasMealTimeSections ? 3 : 1
+        if let dormViewModel = selectedDormViewModel {
+            return hasMealTimeSections(dormViewModel) ? 3 : 1
         }
         return studentViewModel.mealList.isEmpty ? 0 : 3
     }
 
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        if isBTLSelected {
-            return btlHasMealTimeSections ? ["아침", "점심", "저녁"][section] : nil
+        if let dormViewModel = selectedDormViewModel {
+            return hasMealTimeSections(dormViewModel) ? ["아침", "점심", "저녁"][section] : nil
         }
         return ["아침", "점심", "저녁"][section]
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        if isBTLSelected {
-            return btlHasMealTimeSections ? 1 : btlViewModel.mealList.count
+        if let dormViewModel = selectedDormViewModel {
+            return hasMealTimeSections(dormViewModel) ? 1 : dormViewModel.mealList.count
         }
         return sectionMeals(section).count
     }
@@ -695,8 +707,8 @@ class MealViewController: DrawerTabsViewController {
         cell.textLabel?.font = .systemFont(ofSize: 14)
         cell.textLabel?.numberOfLines = 0
         cell.detailTextLabel?.text = nil
-        if isBTLSelected {
-            cell.textLabel?.text = btlHasMealTimeSections ? btlViewModel.mealList[indexPath.section] : btlViewModel.mealList[indexPath.row]
+        if let dormViewModel = selectedDormViewModel {
+            cell.textLabel?.text = hasMealTimeSections(dormViewModel) ? dormViewModel.mealList[indexPath.section] : dormViewModel.mealList[indexPath.row]
         } else {
             cell.textLabel?.text = sectionMeals(indexPath.section)[indexPath.row]
         }
@@ -721,13 +733,23 @@ class ProfileViewController: UIViewController {
 
     private let cardStackView = UIStackView()
 
+    private let activityIndicatorView = UIActivityIndicatorView(style: .large)
+
+    private let viewModel = ProfileViewModel()
+
+    private lazy var applyButton = UIBarButtonItem(title: "적용", style: .plain, target: self, action: #selector(applyClick))
+
+    private lazy var imagePicker = ImagePicker(viewController: self) { [weak self] image in
+        self?.viewModel.setImage(image)
+    }
+
+    private var cancellables = Set<AnyCancellable>()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "프로필"
         // Android activity_profile: #EEEEEE 배경 + 흰 정보 카드 + 카드 위에 겹치는 프로필 이미지
         view.backgroundColor = .profileBg
-        let user = PreferenceManager.shared.user
-
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         cardView.translatesAutoresizingMaskIntoConstraints = false
         cardView.backgroundColor = .systemBackground
@@ -738,30 +760,11 @@ class ProfileViewController: UIViewController {
         profileImageView.clipsToBounds = true
         profileImageView.layer.cornerRadius = 50
         profileImageView.backgroundColor = .systemGray5
-        profileImageView.image = UIImage(named: "user_image_view_circle")
         profileImageView.isUserInteractionEnabled = true
         profileImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(profileImageClick)))
-        if let uid = user?.uid {
-            profileImageView.loadImage(EndPoint.USER_IMAGE.replacingOccurrences(of: "{UID}", with: uid), placeholder: UIImage(named: "user_image_view_circle"))
-        }
-        cardStackView.addArrangedSubview(makeInfoRow(label: "아이디", value: user?.userId))
-        cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "접속 IP", value: user?.userIp))
-        cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "캠퍼스", value: user?.campus))
-        cardStackView.addArrangedSubview(makeCaption("기본 정보"))
-        cardStackView.addArrangedSubview(makeInfoRow(label: "이름", value: user?.name))
-        cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "소속", value: user?.department))
-        cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "학번", value: user?.number))
-        cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "학년", value: user?.grade))
-        cardStackView.addArrangedSubview(makeCaption("추가 정보"))
-        cardStackView.addArrangedSubview(makeInfoRow(label: "이메일", value: user?.email))
-        cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "연락처", value: user?.phoneNumber))
+        activityIndicatorView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scrollView)
+        view.addSubview(activityIndicatorView)
         scrollView.addSubview(cardView)
         scrollView.addSubview(profileImageView)
         cardView.addSubview(cardStackView)
@@ -781,13 +784,102 @@ class ProfileViewController: UIViewController {
             cardStackView.topAnchor.constraint(equalTo: cardView.topAnchor, constant: 60),
             cardStackView.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: 20),
             cardStackView.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -20),
-            cardStackView.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -20)
+            cardStackView.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -20),
+            activityIndicatorView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            activityIndicatorView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
         ])
+        observeViewModel()
     }
 
-    // Android은 카메라/갤러리 업로드 — LMS 폐쇄로 미지원 (소모임 설정과 동일 방침)
+    private func observeViewModel() {
+        viewModel.$user
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] user in
+                self?.bind(user)
+            }
+            .store(in: &cancellables)
+        // 고른 사진은 적용하기 전까지 미리보기로만 보인다
+        viewModel.$image
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] image in
+                if let image = image {
+                    self?.profileImageView.image = image
+                }
+                self?.navigationItem.rightBarButtonItem = image != nil ? self?.applyButton : nil
+            }
+            .store(in: &cancellables)
+        viewModel.$isLoading
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isLoading in
+                self?.view.isUserInteractionEnabled = !isLoading
+                self?.applyButton.isEnabled = !isLoading
+                if isLoading {
+                    self?.activityIndicatorView.startAnimating()
+                } else {
+                    self?.activityIndicatorView.stopAnimating()
+                }
+            }
+            .store(in: &cancellables)
+        viewModel.$message
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] message in
+                if let message = message {
+                    self?.view.makeToast(message: message)
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func bind(_ user: User?) {
+        if viewModel.image == nil, let uid = user?.uid {
+            profileImageView.loadImage(EndPoint.USER_IMAGE.replacingOccurrences(of: "{UID}", with: uid), placeholder: UIImage(named: "user_image_view_circle"))
+        }
+        cardStackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        cardStackView.addArrangedSubview(makeInfoRow(label: "아이디", value: user?.userId))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeInfoRow(label: "접속 IP", value: user?.userIp))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeInfoRow(label: "캠퍼스", value: user?.campus))
+        cardStackView.addArrangedSubview(makeCaption("기본 정보"))
+        cardStackView.addArrangedSubview(makeInfoRow(label: "이름", value: user?.name))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeInfoRow(label: "소속", value: user?.department))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeInfoRow(label: "학번", value: user?.number))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeInfoRow(label: "학년", value: user?.grade))
+        cardStackView.addArrangedSubview(makeCaption("추가 정보"))
+        cardStackView.addArrangedSubview(makeInfoRow(label: "이메일", value: user?.email))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeInfoRow(label: "연락처", value: user?.phoneNumber))
+        cardStackView.setCustomSpacing(20, after: cardStackView.arrangedSubviews[cardStackView.arrangedSubviews.count - 1])
+        cardStackView.addArrangedSubview(makeSyncButton())
+    }
+
     @objc private func profileImageClick() {
-        view.makeToast(message: "이미지 변경은 현재 지원되지 않는 기능입니다.")
+        imagePicker.show(title: "프로필 이미지 변경", sourceView: profileImageView)
+    }
+
+    @objc private func applyClick() {
+        viewModel.uploadImage()
+    }
+
+    @objc private func syncClick() {
+        viewModel.sync()
+    }
+
+    // Android b_sync 대응 — 학교에서 정보를 다시 받아온다
+    private func makeSyncButton() -> UIView {
+        let button = UIButton(type: .system)
+
+        button.setTitle("동기화", for: .normal)
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = .boldSystemFont(ofSize: 15)
+        button.backgroundColor = .colorPrimary
+        button.layer.cornerRadius = 4
+        button.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        button.addTarget(self, action: #selector(syncClick), for: .touchUpInside)
+        return button
     }
 
     private func makeInfoRow(label: String, value: String?) -> UIView {

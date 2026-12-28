@@ -114,7 +114,7 @@
 		7E3632BA047B562EC3321438 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = AA10FB0000000000000000F2 /* FirebaseAuth */; };
 		7F10D7F595A56AA9DB688AEF /* ScheduleRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */; };
 		7FB2101391CDF00C799D511F /* TimetableRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8D7EE61EAB6991821EEE06 /* TimetableRepository.swift */; };
-		83F4F1358C953B127FDBF15B /* BTLDormMealViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A36F27ADB20AC0C45B76502 /* BTLDormMealViewModel.swift */; };
+		83F4F1358C953B127FDBF15B /* DormMealViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A36F27ADB20AC0C45B76502 /* DormMealViewModel.swift */; };
 		89EBCAA232D85109763F7541 /* HttpClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D104D83CEA7BD93145AA7DD /* HttpClient.swift */; };
 		8E6B558107D5E6638718BD32 /* ChatRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCE43E0DC5BD1223292D581 /* ChatRepository.swift */; };
 		928B0B8BD0A53FD527E494EC /* FindGroupViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1146C063F8FCED8104452B30 /* FindGroupViewModel.swift */; };
@@ -143,6 +143,24 @@
 		F9F9DAE4EA3C1BCD80CA0AA6 /* EndPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00DC643411D9EBB4D28F4951 /* EndPoint.swift */; };
 		FDEADBEEDAE02BC92FEF30B9 /* GroupInfoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFB9B9944C64EAA68F7C40B /* GroupInfoViewModel.swift */; };
 		FFB1389FD34DB49AE59C2D92 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47D9D3A3A2B42554D6B2041 /* LoginViewModel.swift */; };
+		D2E3F4A5B6C7000000000002 /* ProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000001 /* ProfileRepository.swift */; };
+		D2E3F4A5B6C7000000000004 /* YouTubeRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000003 /* YouTubeRepository.swift */; };
+		D2E3F4A5B6C7000000000006 /* NativeAdRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000005 /* NativeAdRepository.swift */; };
+		D2E3F4A5B6C7000000000008 /* ProfileRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000007 /* ProfileRemoteDataSource.swift */; };
+		D2E3F4A5B6C700000000000A /* YouTubeRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000009 /* YouTubeRemoteDataSource.swift */; };
+		D2E3F4A5B6C700000000000C /* NativeAdRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000000B /* NativeAdRemoteDataSource.swift */; };
+		D2E3F4A5B6C700000000000E /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000000D /* ProfileViewModel.swift */; };
+		D2E3F4A5B6C7000000000010 /* MemberManagementViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000000F /* MemberManagementViewModel.swift */; };
+		D2E3F4A5B6C7000000000012 /* DefaultSettingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000011 /* DefaultSettingViewModel.swift */; };
+		D2E3F4A5B6C7000000000014 /* YoutubeSearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000013 /* YoutubeSearchViewModel.swift */; };
+		D2E3F4A5B6C7000000000016 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000015 /* SettingsViewController.swift */; };
+		D2E3F4A5B6C7000000000018 /* MemberManagementViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000017 /* MemberManagementViewController.swift */; };
+		D2E3F4A5B6C700000000001A /* DefaultSettingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000019 /* DefaultSettingViewController.swift */; };
+		D2E3F4A5B6C700000000001C /* YoutubeSearchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000001B /* YoutubeSearchViewController.swift */; };
+		D2E3F4A5B6C700000000001E /* ImagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000001D /* ImagePicker.swift */; };
+		D2E3F4A5B6C7000000000020 /* NativeAdCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000001F /* NativeAdCollectionViewCell.swift */; };
+		D2E3F4A5B6C7000000000023 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = D2E3F4A5B6C7000000000022 /* FirebaseFunctions */; };
+		D2E3F4A5B6C7000000000025 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = D2E3F4A5B6C7000000000024 /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -217,8 +235,12 @@
 		1AC636C8901E50D67DB40DAE /* ReplyRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyRepository.swift; sourceTree = "<group>"; };
 		1D8039C33308794418696B34 /* TimetableRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableRemoteDataSource.swift; sourceTree = "<group>"; };
 		1ECA04F5B8929C4690F2C227 /* UserRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserRemoteDataSource.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C700000000000B /* NativeAdRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAdRemoteDataSource.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000009 /* YouTubeRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeRemoteDataSource.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000007 /* ProfileRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRemoteDataSource.swift; sourceTree = "<group>"; };
 		2413D07068E3ED9B6D74DAA3 /* UpdateReplyViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateReplyViewModel.swift; sourceTree = "<group>"; };
 		369EFF21E0934D63E28F872D /* ImageLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageLoader.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C700000000001D /* ImagePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
 		3A0DBAAF8C6C7B626ACEBBD6 /* GroupInfoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupInfoViewController.swift; sourceTree = "<group>"; };
 		3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleRemoteDataSource.swift; sourceTree = "<group>"; };
 		44E2F1AF96D0479EF885B2E3 /* ChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewModel.swift; sourceTree = "<group>"; };
@@ -241,7 +263,12 @@
 		C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTableViewCell.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600370022AAAA /* ChatRoomTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatRoomTableViewCell.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600340022AAAA /* MainFeedCells.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainFeedCells.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C700000000001F /* NativeAdCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAdCollectionViewCell.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60019002211AA /* NotificationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationViewController.swift; path = knu_minigroup/Viewcontrollers/NotificationViewController.swift; sourceTree = SOURCE_ROOT; };
+		D2E3F4A5B6C700000000001B /* YoutubeSearchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = YoutubeSearchViewController.swift; path = knu_minigroup/Viewcontrollers/YoutubeSearchViewController.swift; sourceTree = SOURCE_ROOT; };
+		D2E3F4A5B6C7000000000019 /* DefaultSettingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DefaultSettingViewController.swift; path = knu_minigroup/Viewcontrollers/DefaultSettingViewController.swift; sourceTree = SOURCE_ROOT; };
+		D2E3F4A5B6C7000000000017 /* MemberManagementViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MemberManagementViewController.swift; path = knu_minigroup/Viewcontrollers/MemberManagementViewController.swift; sourceTree = SOURCE_ROOT; };
+		D2E3F4A5B6C7000000000015 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsViewController.swift; path = knu_minigroup/Viewcontrollers/SettingsViewController.swift; sourceTree = SOURCE_ROOT; };
 		C1D2E3F4A5B60020002211AA /* NotificationHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationHelper.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60013002211AA /* NetworkStatusBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStatusBanner.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60012002211AA /* ReportHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportHelper.swift; sourceTree = "<group>"; };
@@ -250,7 +277,7 @@
 		6D104D83CEA7BD93145AA7DD /* HttpClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HttpClient.swift; sourceTree = "<group>"; };
 		708B2A88F9690621B9BBA5CD /* CreateGroupViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateGroupViewModel.swift; sourceTree = "<group>"; };
 		7714BD956B9C408B8C989DA2 /* ChatRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatRemoteDataSource.swift; sourceTree = "<group>"; };
-		7A36F27ADB20AC0C45B76502 /* BTLDormMealViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BTLDormMealViewModel.swift; sourceTree = "<group>"; };
+		7A36F27ADB20AC0C45B76502 /* DormMealViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DormMealViewModel.swift; sourceTree = "<group>"; };
 		7CD9DD0E3FFE323515995844 /* Tab4ViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tab4ViewModel.swift; sourceTree = "<group>"; };
 		8BEFA262F2A2F6FE1C21F8C3 /* MemberItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberItem.swift; sourceTree = "<group>"; };
 		8CF8F0FCE3543477C422A14C /* MealRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealRepository.swift; sourceTree = "<group>"; };
@@ -264,10 +291,17 @@
 		A9328F362B71713672EB21DD /* TimetableItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableItem.swift; sourceTree = "<group>"; };
 		AAC61A7C36C4CF6F5A007D06 /* SemesterTimeTableViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemesterTimeTableViewModel.swift; sourceTree = "<group>"; };
 		B1DE280896B9AB584C2094A6 /* UserRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserRepository.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000005 /* NativeAdRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAdRepository.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000003 /* YouTubeRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeRepository.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000001 /* ProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRepository.swift; sourceTree = "<group>"; };
 		B70925F1ACB51E981F0FD419 /* MockTimeTableViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockTimeTableViewModel.swift; sourceTree = "<group>"; };
 		BBFB9B9944C64EAA68F7C40B /* GroupInfoViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupInfoViewModel.swift; sourceTree = "<group>"; };
 		BE7CEE2C55959BEA6805B8C5 /* ArticleRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleRepository.swift; sourceTree = "<group>"; };
 		C4C5C1CF8AD154C7F973AD3F /* Tab3ViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tab3ViewModel.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000013 /* YoutubeSearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeSearchViewModel.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000011 /* DefaultSettingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultSettingViewModel.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C700000000000F /* MemberManagementViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberManagementViewModel.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C700000000000D /* ProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModel.swift; sourceTree = "<group>"; };
 		C6CC0603FFF76F51E4D45EA7 /* RequestViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestViewModel.swift; sourceTree = "<group>"; };
 		D1B040B7A673331AB4FF2C3C /* User.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = User.swift; sourceTree = "<group>"; };
 		D265436C4E4164BF2FD3AD98 /* GroupRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupRemoteDataSource.swift; sourceTree = "<group>"; };
@@ -292,6 +326,8 @@
 				2C5D0DA078AEEA632AC1543C /* FirebaseDatabase in Frameworks */,
 				2C5D0DA078AEEA632AC1544D /* FirebaseStorage in Frameworks */,
 				C1D2E3F4A5B60022002211BB /* FirebaseMessaging in Frameworks */,
+				D2E3F4A5B6C7000000000025 /* GoogleMobileAds in Frameworks */,
+				D2E3F4A5B6C7000000000023 /* FirebaseFunctions in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -307,6 +343,7 @@
 				6D104D83CEA7BD93145AA7DD /* HttpClient.swift */,
 				9010C724AE95D8298C566A21 /* HtmlUtil.swift */,
 				369EFF21E0934D63E28F872D /* ImageLoader.swift */,
+				D2E3F4A5B6C700000000001D /* ImagePicker.swift */,
 				985E695DEF77385EC48787F3 /* UIViewToast.swift */,
 				C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */,
 				C1D2E3F4A5B60012002211AA /* ReportHelper.swift */,
@@ -386,6 +423,10 @@
 				0AF3F4BA2517940F0005D5E3 /* FindViewController.swift */,
 				0AF3F4BC2517A7270005D5E3 /* RequestViewController.swift */,
 				C1D2E3F4A5B60019002211AA /* NotificationViewController.swift */,
+				D2E3F4A5B6C700000000001B /* YoutubeSearchViewController.swift */,
+				D2E3F4A5B6C7000000000019 /* DefaultSettingViewController.swift */,
+				D2E3F4A5B6C7000000000017 /* MemberManagementViewController.swift */,
+				D2E3F4A5B6C7000000000015 /* SettingsViewController.swift */,
 				0A03AEA32519083F00677BDF /* CreateViewController.swift */,
 				0A211A5B2533745F00937FEF /* TabHostViewController.swift */,
 				0A21862E257924B700ACD350 /* Tab1ViewController.swift */,
@@ -454,6 +495,7 @@
 				C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */,
 				C1D2E3F4A5B600370022AAAA /* ChatRoomTableViewCell.swift */,
 				C1D2E3F4A5B600340022AAAA /* MainFeedCells.swift */,
+				D2E3F4A5B6C700000000001F /* NativeAdCollectionViewCell.swift */,
 				0A414F142631D9460023B3D8 /* MemberCollectionViewCell.swift */,
 				0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */,
 				C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */,
@@ -487,6 +529,10 @@
 				663C23E809DD661625FE9AE1 /* Tab1ViewModel.swift */,
 				0ABF436B1DF8E7AC7D83187A /* Tab2ViewModel.swift */,
 				C4C5C1CF8AD154C7F973AD3F /* Tab3ViewModel.swift */,
+				D2E3F4A5B6C7000000000013 /* YoutubeSearchViewModel.swift */,
+				D2E3F4A5B6C7000000000011 /* DefaultSettingViewModel.swift */,
+				D2E3F4A5B6C700000000000F /* MemberManagementViewModel.swift */,
+				D2E3F4A5B6C700000000000D /* ProfileViewModel.swift */,
 				7CD9DD0E3FFE323515995844 /* Tab4ViewModel.swift */,
 				91B056A5EAC7716DAEBAD606 /* ArticleViewModel.swift */,
 				19CE24750CB809B10D0DE754 /* CreateArticleViewModel.swift */,
@@ -496,7 +542,7 @@
 				C1D2E3F4A5B600360022AAAA /* ChatListViewModel.swift */,
 				C1D2E3F4A5B600420022AAAA /* CreateScheduleViewModel.swift */,
 				4C73F14770B3A966B215D3D7 /* StudentMealViewModel.swift */,
-				7A36F27ADB20AC0C45B76502 /* BTLDormMealViewModel.swift */,
+				7A36F27ADB20AC0C45B76502 /* DormMealViewModel.swift */,
 				B70925F1ACB51E981F0FD419 /* MockTimeTableViewModel.swift */,
 				AAC61A7C36C4CF6F5A007D06 /* SemesterTimeTableViewModel.swift */,
 				DB4DFFF23CCD8DC5EB85BC7B /* DCShuttleScheduleViewModel.swift */,
@@ -516,6 +562,9 @@
 				1AC636C8901E50D67DB40DAE /* ReplyRepository.swift */,
 				C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */,
 				B1DE280896B9AB584C2094A6 /* UserRepository.swift */,
+				D2E3F4A5B6C7000000000005 /* NativeAdRepository.swift */,
+				D2E3F4A5B6C7000000000003 /* YouTubeRepository.swift */,
+				D2E3F4A5B6C7000000000001 /* ProfileRepository.swift */,
 				8CF8F0FCE3543477C422A14C /* MealRepository.swift */,
 				4607FABCD50956A0F2D16AAC /* ScheduleRepository.swift */,
 				FE8D7EE61EAB6991821EEE06 /* TimetableRepository.swift */,
@@ -535,6 +584,9 @@
 				4BC77881D9E1EFB61F01F104 /* ReplyRemoteDataSource.swift */,
 				C1D2E3F4A5B60015002211AA /* NotificationRemoteDataSource.swift */,
 				1ECA04F5B8929C4690F2C227 /* UserRemoteDataSource.swift */,
+				D2E3F4A5B6C700000000000B /* NativeAdRemoteDataSource.swift */,
+				D2E3F4A5B6C7000000000009 /* YouTubeRemoteDataSource.swift */,
+				D2E3F4A5B6C7000000000007 /* ProfileRemoteDataSource.swift */,
 				935471D27764826E7E40B857 /* MealRemoteDataSource.swift */,
 				3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */,
 				1D8039C33308794418696B34 /* TimetableRemoteDataSource.swift */,
@@ -580,6 +632,8 @@
 				AA10FB0000000000000000F3 /* FirebaseDatabase */,
 				AA10FB0000000000000000F4 /* FirebaseStorage */,
 				AA10FB0000000000000000F5 /* FirebaseMessaging */,
+				D2E3F4A5B6C7000000000024 /* GoogleMobileAds */,
+				D2E3F4A5B6C7000000000022 /* FirebaseFunctions */,
 			);
 			productName = knu_minigroup;
 			productReference = 0AA26BFA24F22B9600FA4D5A /* knu_minigroup.app */;
@@ -611,6 +665,7 @@
 			mainGroup = 0AA26BF124F22B9600FA4D5A;
 			packageReferences = (
 				AA10FB0000000000000000F1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				D2E3F4A5B6C7000000000021 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			productRefGroup = 0AA26BFB24F22B9600FA4D5A /* Products */;
 			projectDirPath = "";
@@ -650,9 +705,14 @@
 				C1D2E3F4A5B60013002211BB /* NetworkStatusBanner.swift in Sources */,
 				C1D2E3F4A5B60020002211BB /* NotificationHelper.swift in Sources */,
 				C1D2E3F4A5B60019002211BB /* NotificationViewController.swift in Sources */,
+				D2E3F4A5B6C700000000001C /* YoutubeSearchViewController.swift in Sources */,
+				D2E3F4A5B6C700000000001A /* DefaultSettingViewController.swift in Sources */,
+				D2E3F4A5B6C7000000000018 /* MemberManagementViewController.swift in Sources */,
+				D2E3F4A5B6C7000000000016 /* SettingsViewController.swift in Sources */,
 				C1D2E3F4A5B60018002211BB /* NotificationTableViewCell.swift in Sources */,
 				C1D2E3F4A5B600370022AABB /* ChatRoomTableViewCell.swift in Sources */,
 				C1D2E3F4A5B600340022AABB /* MainFeedCells.swift in Sources */,
+				D2E3F4A5B6C7000000000020 /* NativeAdCollectionViewCell.swift in Sources */,
 				C1D2E3F4A5B60017002211BB /* NotificationViewModel.swift in Sources */,
 				C1D2E3F4A5B600360022AABB /* ChatListViewModel.swift in Sources */,
 				C1D2E3F4A5B600420022AABB /* CreateScheduleViewModel.swift in Sources */,
@@ -665,6 +725,7 @@
 				89EBCAA232D85109763F7541 /* HttpClient.swift in Sources */,
 				CAFAC2D3BFB0F95C1DDD31B5 /* HtmlUtil.swift in Sources */,
 				73F8245D25731CF6DA8917DD /* ImageLoader.swift in Sources */,
+				D2E3F4A5B6C700000000001E /* ImagePicker.swift in Sources */,
 				0F589F6B8A160319FEA4411F /* UIViewToast.swift in Sources */,
 				E613BA58409D4B70AE2474D7 /* User.swift in Sources */,
 				997BFEEB54832DFD0A4AB850 /* YouTubeItem.swift in Sources */,
@@ -676,6 +737,9 @@
 				9E2ED77AB39C5E6D79BC2824 /* GroupRepository.swift in Sources */,
 				327F1AA6EF0A3D3A68F4B811 /* ReplyRepository.swift in Sources */,
 				09681A52AAE83D8B8DEBF78C /* UserRepository.swift in Sources */,
+				D2E3F4A5B6C7000000000006 /* NativeAdRepository.swift in Sources */,
+				D2E3F4A5B6C7000000000004 /* YouTubeRepository.swift in Sources */,
+				D2E3F4A5B6C7000000000002 /* ProfileRepository.swift in Sources */,
 				F828F6365727FAF68D19CB00 /* MealRepository.swift in Sources */,
 				1A31F0C54C3B8B460E15C06D /* ScheduleRepository.swift in Sources */,
 				7FB2101391CDF00C799D511F /* TimetableRepository.swift in Sources */,
@@ -684,6 +748,9 @@
 				59DDCE2AF85A7D20F17335B8 /* GroupRemoteDataSource.swift in Sources */,
 				B6340050F53960517B7CBF23 /* ReplyRemoteDataSource.swift in Sources */,
 				3A3015A44B5B46F251FCE657 /* UserRemoteDataSource.swift in Sources */,
+				D2E3F4A5B6C700000000000C /* NativeAdRemoteDataSource.swift in Sources */,
+				D2E3F4A5B6C700000000000A /* YouTubeRemoteDataSource.swift in Sources */,
+				D2E3F4A5B6C7000000000008 /* ProfileRemoteDataSource.swift in Sources */,
 				A0071A0000000000000000B2 /* AuthRepository.swift in Sources */,
 				A0071A0000000000000000B4 /* AuthRemoteDataSource.swift in Sources */,
 				A0071A0000000000000000B6 /* AuthLocalDataSource.swift in Sources */,
@@ -700,13 +767,17 @@
 				32DD6724B03AD110D062F410 /* Tab1ViewModel.swift in Sources */,
 				3C24122CAA58FCD13E2AD8F7 /* Tab2ViewModel.swift in Sources */,
 				A7048C2DCDF3EC46D9BB890D /* Tab3ViewModel.swift in Sources */,
+				D2E3F4A5B6C7000000000014 /* YoutubeSearchViewModel.swift in Sources */,
+				D2E3F4A5B6C7000000000012 /* DefaultSettingViewModel.swift in Sources */,
+				D2E3F4A5B6C7000000000010 /* MemberManagementViewModel.swift in Sources */,
+				D2E3F4A5B6C700000000000E /* ProfileViewModel.swift in Sources */,
 				AD85EB05F94827E73A206C17 /* Tab4ViewModel.swift in Sources */,
 				F5DA233B3A52EB5FB8757A23 /* ArticleViewModel.swift in Sources */,
 				24B32277C83DE6E2DCE57778 /* CreateArticleViewModel.swift in Sources */,
 				9CB2061C6268235E30BEF26F /* UpdateReplyViewModel.swift in Sources */,
 				CA79BDC0FA5D3FC9370BEFD6 /* ChatViewModel.swift in Sources */,
 				745A721CB06DB0C745931860 /* StudentMealViewModel.swift in Sources */,
-				83F4F1358C953B127FDBF15B /* BTLDormMealViewModel.swift in Sources */,
+				83F4F1358C953B127FDBF15B /* DormMealViewModel.swift in Sources */,
 				BF11D60B411F496CE59299C1 /* MockTimeTableViewModel.swift in Sources */,
 				010122B8F173225614E2AF07 /* SemesterTimeTableViewModel.swift in Sources */,
 				4173F01A3AEFD8429F0D2F3E /* DCShuttleScheduleViewModel.swift in Sources */,
@@ -983,6 +1054,14 @@
 				minimumVersion = 10.0.0;
 			};
 		};
+		D2E3F4A5B6C7000000000021 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1005,6 +1084,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA10FB0000000000000000F1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		D2E3F4A5B6C7000000000022 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA10FB0000000000000000F1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
+		};
+		D2E3F4A5B6C7000000000024 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D2E3F4A5B6C7000000000021 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

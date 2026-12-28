@@ -107,6 +107,9 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
                 tab4.isAdmin = isAdmin
                 tab4.groupId = groupId
                 tab4.groupKey = groupKey
+                tab4.onGroupChanged = { [weak self] groupItem in
+                    self?.updateGroup(groupItem)
+                }
             }
             for i in array.indices {
                 array[i].scrollDelegateFunc = pleaseScroll
@@ -170,8 +173,6 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // Android TabHostLayoutFragment: 그룹 이미지가 있으면 사진+그라데이션을 보여주고 로고를 숨기고,
     // 없으면(share_nophoto) 사진 없이 로고만 보여주고 그라데이션은 숨긴다 (headerContainer 자체가 이미 colorPrimary라 별도 배경 불필요)
     private func setupHeaderContent() {
-        let hasGroupImage = groupImage.map { !$0.isEmpty && !$0.contains("share_nophoto") } ?? false
-
         headerContainer.clipsToBounds = true
         headerImageView.translatesAutoresizingMaskIntoConstraints = false
         headerImageView.contentMode = .scaleAspectFill
@@ -179,16 +180,12 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         headerContainer.addSubview(headerImageView)
         logoImageView.translatesAutoresizingMaskIntoConstraints = false
         logoImageView.contentMode = .scaleAspectFit
-        logoImageView.isHidden = hasGroupImage
         headerContainer.addSubview(logoImageView)
         // Android bg_gradient(angle 270): 상단 50% 블랙 → 중앙 투명 → 하단 25% 블랙. 로고 위에 얹혀야 하므로 addSubview(logoImageView) 다음에 추가
         gradientLayer.colors = [UIColor.black.withAlphaComponent(0.5).cgColor, UIColor.clear.cgColor, UIColor.black.withAlphaComponent(0.25).cgColor]
         gradientLayer.locations = [0, 0.5, 1]
-        gradientLayer.isHidden = !hasGroupImage
         headerContainer.layer.addSublayer(gradientLayer)
-        if hasGroupImage {
-            headerImageView.loadImage(groupImage)
-        }
+        updateHeaderImage()
         // contentScrim: 평소 투명, 완전히 접히면 불투명 red로 덮여 헤더가 접힌 툴바처럼 보인다 (이미지 유무와 무관하게 항상 동작)
         scrimView.translatesAutoresizingMaskIntoConstraints = false
         scrimView.backgroundColor = .colorPrimary
@@ -209,6 +206,24 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             scrimView.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor),
             scrimView.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor)
         ])
+    }
+
+    private func updateHeaderImage() {
+        let hasGroupImage = groupImage.map { !$0.isEmpty && !$0.contains("share_nophoto") } ?? false
+
+        logoImageView.isHidden = hasGroupImage
+        gradientLayer.isHidden = !hasGroupImage
+        if hasGroupImage {
+            headerImageView.loadImage(groupImage)
+        }
+    }
+
+    // 소모임 설정에서 바꾼 이름과 커버를 반영한다
+    private func updateGroup(_ groupItem: GroupItem) {
+        groupName = groupItem.name ?? groupName
+        groupImage = groupItem.image
+        title = groupName
+        updateHeaderImage()
     }
 
     // Android FAB: colorAccent 배경 + 흰 plus + 은은한 그림자, 소식 탭과 일정 탭에서만 표시
