@@ -25,6 +25,9 @@ class ArticleCollectionViewCell: UICollectionViewCell {
 
     private let articleImageView = UIImageView()
 
+    // Android iv_video_preview 대응 — 유튜브 썸네일 가운데의 재생 표시
+    private let playImageView = UIImageView(image: UIImage(systemName: "play.circle.fill"))
+
     private let dividerView = UIView()
 
     private let shareLabel = UILabel()
@@ -45,6 +48,8 @@ class ArticleCollectionViewCell: UICollectionViewCell {
     private static let contentFont = UIFont.systemFont(ofSize: 14)
 
     private static let contentMaxLines = 4
+
+    private static let playIconSize: CGFloat = 56
 
     private static let actionBarHeight: CGFloat = 36
 
@@ -83,6 +88,12 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         articleImageView.contentMode = .scaleAspectFill
         articleImageView.clipsToBounds = true
         articleImageView.backgroundColor = .systemGray3
+        playImageView.contentMode = .scaleAspectFit
+        playImageView.tintColor = .white
+        playImageView.layer.shadowColor = UIColor.black.cgColor
+        playImageView.layer.shadowOffset = .zero
+        playImageView.layer.shadowRadius = 4
+        playImageView.layer.shadowOpacity = 0.4
         dividerView.backgroundColor = .systemGray4
         actionDividerView.backgroundColor = .systemGray4
         // Android ll_like/ll_reply: 하단 액션 바 — 터치는 셀 선택으로 흘려보낸다
@@ -92,7 +103,7 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         replyLabel.font = .systemFont(ofSize: 14)
         replyLabel.textAlignment = .center
         contentView.addSubview(cardContainerView)
-        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, dividerView, shareLabel, replyLabel, actionDividerView].forEach {
+        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, dividerView, shareLabel, replyLabel, actionDividerView].forEach {
             cardContainerView.addSubview($0)
         }
     }
@@ -105,12 +116,13 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         contentLabel.text = item.content
         replyLabel.text = "댓글 \(item.replyCount ?? "0")"
         avatarImageView.loadImage(EndPoint.USER_IMAGE.replacingOccurrences(of: "{UID}", with: item.uid ?? ""), placeholder: UIImage(named: "user_image_view_circle"))
-        if let imageUrl = item.images.first {
+        if let imageUrl = item.thumbnail {
             articleImageView.isHidden = false
             articleImageView.loadImage(imageUrl)
         } else {
             articleImageView.isHidden = true
         }
+        playImageView.isHidden = item.youtube?.thumbnail == nil
         setNeedsLayout()
     }
 
@@ -144,6 +156,8 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         if !articleImageView.isHidden {
             y += 10
             articleImageView.frame = CGRect(x: 0, y: y, width: width, height: Self.imageHeight(width: width))
+            playImageView.bounds = CGRect(x: 0, y: 0, width: Self.playIconSize, height: Self.playIconSize)
+            playImageView.center = CGPoint(x: articleImageView.frame.midX, y: articleImageView.frame.midY)
             y += Self.imageHeight(width: width)
         }
         y += Self.verticalPadding
@@ -169,7 +183,7 @@ class ArticleCollectionViewCell: UICollectionViewCell {
                 height += moreLineHeight
             }
         }
-        if item.images.first != nil {
+        if item.thumbnail != nil {
             height += 10 + imageHeight(width: width)
         }
         return height + verticalPadding + 0.5 + actionBarHeight

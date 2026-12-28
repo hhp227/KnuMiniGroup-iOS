@@ -31,6 +31,11 @@ struct ArticleItem {
 
     var youtube: YouTubeItem?
 
+    // 목록에 보여줄 대표 이미지. 유튜브 썸네일을 첫 이미지보다 우선한다
+    var thumbnail: String? {
+        return youtube?.thumbnail ?? images.first
+    }
+
     var date: String {
         return DateUtil.getPeriodTime(timestamp)
     }

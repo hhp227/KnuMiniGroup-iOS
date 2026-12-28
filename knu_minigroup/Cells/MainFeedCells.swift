@@ -135,8 +135,7 @@ class RecentArticleCell: UICollectionViewCell {
 
     func bind(_ item: RecentArticleItem) {
         let replyCount = Int(item.article.replyCount ?? "") ?? 0
-        // 게시글 목록과 같이 유튜브 썸네일을 첫 이미지보다 우선한다
-        let thumbnail = item.article.youtube?.thumbnail ?? item.article.images.first
+        let thumbnail = item.article.thumbnail
 
         groupNameLabel.text = item.group.name
         dateLabel.text = item.article.date
