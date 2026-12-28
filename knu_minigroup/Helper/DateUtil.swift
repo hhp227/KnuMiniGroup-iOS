@@ -27,4 +27,22 @@ enum DateUtil {
             return formatter.string(from: date)
         }
     }
+
+    // 서버에 저장하는 날짜 형식(yyyy-MM-dd). 기기의 달력 설정(불기 등)에 영향받지 않게 로케일을 고정한다
+    static func getDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    // date가 시작일과 종료일 사이에 있는지 본다 (모두 yyyy-MM-dd). 날짜가 없으면 false다
+    static func isBetween(_ date: String, startDate: String?, endDate: String?) -> Bool {
+        if let startDate = startDate, let endDate = endDate {
+            return startDate <= date && date <= endDate
+        } else {
+            return false
+        }
+    }
 }

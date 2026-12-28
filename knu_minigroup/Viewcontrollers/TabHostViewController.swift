@@ -27,6 +27,8 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
 
     var isAdmin = false
 
+    private var selectedTabIndex = 0
+
     private let headerImageView = UIImageView()
 
     private let logoImageView = UIImageView(image: UIImage(named: "knu_sotong"))
@@ -90,6 +92,13 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             if let tab1 = array[0] as? Tab1ViewController {
                 tab1.groupId = groupId
                 tab1.groupKey = groupKey
+            }
+            if let tab2 = array[1] as? Tab2ViewController {
+                tab2.groupKey = groupKey
+                tab2.isAdmin = isAdmin
+                tab2.onHeaderCollapse = { [weak self] in
+                    self?.collapseHeader()
+                }
             }
             if let tab3 = array[2] as? Tab3ViewController {
                 tab3.groupKey = groupKey
@@ -202,7 +211,7 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         ])
     }
 
-    // Android FAB: colorAccent 배경 + 흰 plus + 은은한 그림자, 소식 탭에서만 표시
+    // Android FAB: colorAccent 배경 + 흰 plus + 은은한 그림자, 소식 탭과 일정 탭에서만 표시
     private func setupFab() {
         fab.tintColor = .colorAccent
         fab.setImage(UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold))?.withTintColor(.white, renderingMode: .alwaysOriginal), for: .normal)
@@ -265,6 +274,21 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // 작성/삭제 후 피드 갱신 (Android의 ActivityResult → mViewModel.refresh() 대응)
     private func refreshFeedTab() {
         (pageMenuController?.controllerArray[0] as? Tab1ViewController)?.refresh()
+    }
+
+    // FAB은 스토리보드에서 글쓰기 화면으로 연결되어 있다. 일정 탭에서는 일정 추가 화면을 대신 연다
+    override func shouldPerformSegue(withIdentifier identifier: String, sender: Any?) -> Bool {
+        if identifier == "writeArticle" && selectedTabIndex == 1 {
+            let createScheduleViewController = CreateScheduleViewController(groupKey: groupKey)
+
+            createScheduleViewController.onScheduleCreated = { [weak self] startDate in
+                (self?.pageMenuController?.controllerArray[1] as? Tab2ViewController)?.onScheduleCreated(startDate)
+            }
+            navigationController?.pushViewController(createScheduleViewController, animated: true)
+            return false
+        } else {
+            return super.shouldPerformSegue(withIdentifier: identifier, sender: sender)
+        }
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -358,7 +382,8 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     }
     
     func didMoveToPage(_ controller: UIViewController, index: Int) {
-        fab.isHidden = index != 0
+        selectedTabIndex = index
+        fab.isHidden = index > 1
     }
     
     // 헤더 height는 headerContainer.bottomAnchor == tabMenuContainer.topAnchor 제약으로 Auto Layout이
@@ -410,11 +435,18 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         guard constraint.constant > maxY, constraint.constant < minY else {
             return
         }
-        let target: CGFloat = (constraint.constant - maxY) < (minY - constraint.constant) ? maxY : minY
+        moveHeader(to: (constraint.constant - maxY) < (minY - constraint.constant) ? maxY : minY)
+    }
 
+    // Android의 appbarLayoutCollapse 대응
+    private func collapseHeader() {
+        moveHeader(to: navBarOffset())
+    }
+
+    private func moveHeader(to target: CGFloat) {
         UIView.animate(withDuration: 0.25) {
-            constraint.constant = target
-            self.headerDidScroll(minY: minY, maxY: maxY, currentY: target)
+            self.tabTopConstraint?.constant = target
+            self.headerDidScroll(minY: self.headerHeight, maxY: self.navBarOffset(), currentY: target)
             self.view.layoutIfNeeded()
         }
     }

@@ -360,7 +360,7 @@
                                     <imageReference key="image" image="plus" catalog="system" symbolScale="large" renderingMode="original"/>
                                 </state>
                                 <connections>
-                                    <segue destination="Xh4-vy-YDk" kind="show" id="w78-aq-q1J"/>
+                                    <segue destination="Xh4-vy-YDk" kind="show" identifier="writeArticle" id="w78-aq-q1J"/>
                                 </connections>
                             </button>
                         </subviews>

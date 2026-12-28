@@ -5,7 +5,7 @@
 //  Created by 홍희표 on 2020/12/03.
 //  Copyright © 2020 홍희표. All rights reserved.
 //
-//  일정 탭 — 학사일정 (Android의 Tab2Fragment 대응)
+//  일정 탭 — 그룹 일정과 학사일정 (Android의 Tab2Fragment 대응)
 //  UITableView의 iOS 15 상단 여백 문제를 피해 Tab1과 동일한 UICollectionView 구성 사용
 //
 
@@ -15,12 +15,20 @@ import Combine
 class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
     @IBOutlet weak var collectionView: UICollectionView!
 
-    private let viewModel = Tab2ViewModel()
+    var groupKey = ""
+
+    var isAdmin = false
+
+    // 상단 헤더를 접는다 (Android의 appbarLayoutCollapse 대응)
+    var onHeaderCollapse: (() -> Void)?
+
+    private var viewModel: Tab2ViewModel!
 
     private var cancellables = Set<AnyCancellable>()
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        viewModel = Tab2ViewModel(groupKey: groupKey, isAdmin: isAdmin)
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.contentInsetAdjustmentBehavior = .never
@@ -33,6 +41,11 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
         collectionView?.collectionViewLayout.invalidateLayout()
+    }
+
+    // 등록 화면에서 돌아왔을 때 (Android의 onCreateScheduleActivityResult 대응)
+    func onScheduleCreated(_ startDate: String) {
+        viewModel?.selectMonth(startDate)
     }
 
     private func observeViewModel() {
@@ -50,6 +63,14 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
                 self?.collectionView.reloadData()
             }
             .store(in: &cancellables)
+        viewModel.$selectedDate
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.collectionView.reloadData()
+                self?.scrollToSelectedSchedule()
+            }
+            .store(in: &cancellables)
         viewModel.$message
             .receive(on: DispatchQueue.main)
             .sink { [weak self] message in
@@ -58,6 +79,27 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
                 }
             }
             .store(in: &cancellables)
+    }
+
+    private func isOnSelectedDate(_ item: [String: String]) -> Bool {
+        return viewModel.selectedDate.map { DateUtil.isBetween($0, startDate: item["startDate"], endDate: item["endDate"]) } ?? false
+    }
+
+    // 고른 날짜가 포함된 첫 일정이 화면에 보이지 않을 때만, 달력이 최대한 남도록 보일 만큼만 스크롤한다
+    private func scrollToSelectedSchedule() {
+        collectionView.layoutIfNeeded()
+        if let index = viewModel.itemList.firstIndex(where: isOnSelectedDate),
+           let frame = collectionView.layoutAttributesForItem(at: IndexPath(item: index, section: 0))?.frame {
+            // 추가 버튼(FAB)에 가리지 않게 아래에 여백을 둔다
+            let targetRect = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height + 80)
+                .intersection(CGRect(origin: .zero, size: collectionView.contentSize))
+
+            if !collectionView.bounds.contains(targetRect) {
+                // 헤더를 접으면 목록이 길어지므로 먼저 접고 남은 만큼 스크롤한다
+                onHeaderCollapse?()
+                collectionView.scrollRectToVisible(targetRect, animated: true)
+            }
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -76,14 +118,36 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
             cell.onNextClick = { [weak self] in
                 self?.viewModel.nextMonth()
             }
-            cell.bind(viewModel.calendar)
+            cell.onDayClick = { [weak self] date in
+                self?.viewModel.selectDate(date)
+            }
+            cell.bind(viewModel.calendar, scheduleList: viewModel.itemList, selectedDate: viewModel.selectedDate)
             return cell
         }
         guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "scheduleCell", for: indexPath) as? ScheduleCollectionViewCell else {
             fatalError()
         }
-        cell.bind(viewModel.itemList[indexPath.item])
+        let item = viewModel.itemList[indexPath.item]
+
+        cell.bind(item, isOnSelectedDate: isOnSelectedDate(item))
         return cell
+    }
+
+    // 내가 등록했거나 그룹장이면 길게 눌러 삭제할 수 있다
+    func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        let item = viewModel.itemList[indexPath.item]
+
+        if viewModel.canRemove(item) {
+            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+                UIMenu(title: "", children: [
+                    UIAction(title: "일정 삭제", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+                        self?.viewModel.removeSchedule(item)
+                    }
+                ])
+            }
+        } else {
+            return nil
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
@@ -97,7 +161,7 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
     }
 }
 
-// Android schedule_item 대응 — 학사일정 행 (내용 + 날짜, 하단 구분선)
+// Android schedule_item 대응 — 일정 행 (내용 + 날짜, 그룹 일정이면 등록한 사람, 하단 구분선)
 class ScheduleCollectionViewCell: UICollectionViewCell {
     private let contentLabel = UILabel()
 
@@ -145,9 +209,11 @@ class ScheduleCollectionViewCell: UICollectionViewCell {
         ])
     }
 
-    func bind(_ item: [String: String]) {
+    // 달력에서 고른 날짜가 포함된 일정이면 배경을 칠해 강조한다
+    func bind(_ item: [String: String], isOnSelectedDate: Bool) {
+        contentView.backgroundColor = isOnSelectedDate ? UIColor.colorPrimary.withAlphaComponent(0.15) : .clear
         contentLabel.text = item["내용"]
-        dateLabel.text = item["날짜"]
+        dateLabel.text = item["key"] != nil ? "\(item["날짜"] ?? "") · 그룹 일정 · \(item["name"] ?? "")" : item["날짜"]
     }
 
     // sizeForItemAt에서 사용 — 셀 레이아웃과 동일 수치 유지
@@ -165,6 +231,11 @@ class CalendarCollectionViewCell: UICollectionViewCell {
     var onPrevClick: (() -> Void)?
 
     var onNextClick: (() -> Void)?
+
+    // 누른 날짜(yyyy-MM-dd)를 넘긴다
+    var onDayClick: ((String) -> Void)?
+
+    private var components = DateComponents()
 
     private let monthLabel = UILabel()
 
@@ -239,10 +310,17 @@ class CalendarCollectionViewCell: UICollectionViewCell {
         onNextClick?()
     }
 
-    func bind(_ components: DateComponents) {
+    @objc private func dayTapped(_ gestureRecognizer: UITapGestureRecognizer) {
+        if let year = components.year, let month = components.month, let day = gestureRecognizer.view?.tag {
+            onDayClick?(String(format: "%d-%02d-%02d", year, month, day))
+        }
+    }
+
+    func bind(_ components: DateComponents, scheduleList: [[String: String]], selectedDate: String?) {
         guard let year = components.year, let month = components.month else {
             return
         }
+        self.components = components
         var firstDayComponents = DateComponents()
 
         firstDayComponents.year = year
@@ -264,8 +342,11 @@ class CalendarCollectionViewCell: UICollectionViewCell {
 
         for day in 1...dayCount {
             let isToday = today.year == year && today.month == month && today.day == day
+            let date = String(format: "%d-%02d-%02d", year, month, day)
+            let schedules = scheduleList.filter { DateUtil.isBetween(date, startDate: $0["startDate"], endDate: $0["endDate"]) }
 
-            dayCells.append(makeDayCell(day, isToday: isToday))
+            // key는 그룹 일정에만 있다
+            dayCells.append(makeDayCell(day, isToday: isToday, isSelected: date == selectedDate, hasGroupSchedule: schedules.contains { $0["key"] != nil }, hasAcademicSchedule: schedules.contains { $0["key"] == nil }))
         }
         while dayCells.count % 7 != 0 {
             dayCells.append(makeDayCell(nil, isToday: false))
@@ -293,27 +374,58 @@ class CalendarCollectionViewCell: UICollectionViewCell {
         return label
     }
 
-    // Android calendar_day_view 대응 — 오늘이면 회색(#CBCBCB) 원(calendar_today) 배경
-    private func makeDayCell(_ day: Int?, isToday: Bool) -> UIView {
+    // Android calendar_day_item 대응 — 오늘이면 회색(#CBCBCB) 원(calendar_today) 배경, 일정이 있으면 숫자 아래에 점(그룹 일정은 빨강, 학사일정은 파랑)
+    private func makeDayCell(_ day: Int?, isToday: Bool, isSelected: Bool = false, hasGroupSchedule: Bool = false, hasAcademicSchedule: Bool = false) -> UIView {
         let container = UIView()
         let label = UILabel()
+        let dotStackView = UIStackView()
 
         label.translatesAutoresizingMaskIntoConstraints = false
         label.text = day.map(String.init)
         label.font = .systemFont(ofSize: 14)
         label.textAlignment = .center
-        if isToday {
+        label.layer.cornerRadius = 14
+        label.clipsToBounds = true
+        if isSelected {
+            label.backgroundColor = UIColor(red: 64/255, green: 56/255, blue: 56/255, alpha: 1) // Android calendar_day_selected #403838
+            label.textColor = .white
+        } else if isToday {
             label.backgroundColor = UIColor(white: 203/255, alpha: 1) // #CBCBCB
-            label.layer.cornerRadius = 14
-            label.clipsToBounds = true
+        }
+        if let day = day {
+            container.tag = day
+            container.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dayTapped(_:))))
+        }
+        dotStackView.translatesAutoresizingMaskIntoConstraints = false
+        dotStackView.spacing = 2
+        if hasGroupSchedule {
+            dotStackView.addArrangedSubview(makeDot(.systemRed))
+        }
+        if hasAcademicSchedule {
+            dotStackView.addArrangedSubview(makeDot(.systemBlue))
         }
         container.addSubview(label)
+        container.addSubview(dotStackView)
         NSLayoutConstraint.activate([
             label.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             label.centerYAnchor.constraint(equalTo: container.centerYAnchor),
             label.widthAnchor.constraint(equalToConstant: 28),
-            label.heightAnchor.constraint(equalToConstant: 28)
+            label.heightAnchor.constraint(equalToConstant: 28),
+            dotStackView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            dotStackView.bottomAnchor.constraint(equalTo: label.bottomAnchor)
         ])
         return container
+    }
+
+    private func makeDot(_ color: UIColor) -> UIView {
+        let dot = UIView()
+
+        dot.backgroundColor = color
+        dot.layer.cornerRadius = 2.5
+        NSLayoutConstraint.activate([
+            dot.widthAnchor.constraint(equalToConstant: 5),
+            dot.heightAnchor.constraint(equalToConstant: 5)
+        ])
+        return dot
     }
 }

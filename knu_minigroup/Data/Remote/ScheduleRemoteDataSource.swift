@@ -2,10 +2,11 @@
 //  ScheduleRemoteDataSource.swift
 //  knu_minigroup
 //
-//  Android의 data.remote.ScheduleRemoteDataSource 대응 (경북대 셔틀버스·학사일정 페이지 HTML 파싱)
+//  Android의 data.remote.ScheduleRemoteDataSource 대응 (경북대 셔틀버스·학사일정 페이지 HTML 파싱, 그룹 일정은 Firebase)
 //
 
 import Foundation
+import FirebaseDatabase
 
 class ScheduleRemoteDataSource {
     // 대구캠퍼스 셔틀
@@ -99,7 +100,7 @@ class ScheduleRemoteDataSource {
             switch result {
             case .success(let response):
                 if let range = response.range(of: "<div id=\"calendar\"") {
-                    callback(.success(ScheduleRemoteDataSource.parseSchedule(String(response[range.lowerBound...]), month: month)))
+                    callback(.success(ScheduleRemoteDataSource.parseSchedule(String(response[range.lowerBound...]), year: year, month: month)))
                 } else {
                     callback(.failure(AppError(message: "학사일정을 불러오지 못했습니다.")))
                 }
@@ -110,7 +111,7 @@ class ScheduleRemoteDataSource {
     }
 
     // 1년치 일정이 <li><span class="day">01.04(월)</span>시무식 (1.4.)</li> 형태로 내려온다. 이 중 선택한 달에 걸쳐 있는 일정만 고른다
-    private static func parseSchedule(_ html: String, month: Int) -> [[String: String]] {
+    private static func parseSchedule(_ html: String, year: Int, month: Int) -> [[String: String]] {
         return matches(of: "<li>\\s*<span class=\"day\">\\s*(\\d{2}\\.\\d{2})[^<]*</span>(.*?)</li>", in: html).compactMap { groups in
             let start = groups[0]
             let content = HtmlUtil.text(groups[1])
@@ -118,7 +119,12 @@ class ScheduleRemoteDataSource {
 
             // 해를 넘기는 일정(12.28 ~ 01.04)은 끝나는 달이 더 작다
             if let startMonth = Int(start.prefix(2)), let endMonth = Int(end.prefix(2)), startMonth == month || (startMonth < month && month <= endMonth) {
-                return ["날짜": start == end ? start : "\(start) ~ \(end)", "내용": content]
+                return [
+                    "날짜": start == end ? start : "\(start) ~ \(end)",
+                    "내용": content,
+                    "startDate": "\(year)-" + start.replacingOccurrences(of: ".", with: "-"),
+                    "endDate": "\(endMonth < startMonth ? year + 1 : year)-" + end.replacingOccurrences(of: ".", with: "-")
+                ]
             } else {
                 return nil
             }
@@ -141,5 +147,88 @@ class ScheduleRemoteDataSource {
         return regex?.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { match in
             (1...2).map { index in Range(match.range(at: index), in: text).map { String(text[$0]) } ?? "" }
         } ?? []
+    }
+
+    // 선택한 달에 걸쳐 있는 그룹 일정을 시작일 순으로 가져온다
+    func getGroupSchedule(groupKey: String, year: Int, month: Int, callback: @escaping Callback<[[String: String]]>) {
+        let yearMonth = String(format: "%d-%02d", year, month)
+
+        if !groupKey.isEmpty {
+            callback(.loading)
+            Database.database().reference(withPath: "Schedules").child(groupKey).observeSingleEvent(of: .value, with: { dataSnapshot in
+                var scheduleList = [(startDate: String, item: [String: String])]()
+
+                for case let snapshot as DataSnapshot in dataSnapshot.children {
+                    let value = snapshot.value as? [String: Any]
+
+                    // yyyy-MM-dd 문자열 비교
+                    if let startDate = value?["startDate"] as? String, let endDate = value?["endDate"] as? String,
+                       startDate.count == 10, endDate.count == 10, startDate.prefix(7) <= yearMonth, endDate.prefix(7) >= yearMonth {
+                        scheduleList.append((startDate, [
+                            "key": snapshot.key,
+                            "uid": value?["uid"] as? String ?? "",
+                            "name": value?["name"] as? String ?? "",
+                            "startDate": startDate,
+                            "endDate": endDate,
+                            "날짜": ScheduleRemoteDataSource.period(startDate, endDate),
+                            "내용": value?["content"] as? String ?? ""
+                        ]))
+                    }
+                }
+                callback(.success(scheduleList.sorted { $0.startDate < $1.startDate }.map { $0.item }))
+            }, withCancel: { error in
+                callback(.failure(error))
+            })
+        } else {
+            callback(.success([]))
+        }
+    }
+
+    func addGroupSchedule(groupKey: String, user: User?, content: String, startDate: String, endDate: String, callback: @escaping Callback<String>) {
+        if !groupKey.isEmpty, let user = user, let uid = user.uid {
+            let map: [String: Any] = [
+                "uid": uid,
+                "name": user.name ?? "",
+                "content": content,
+                "startDate": startDate,
+                "endDate": endDate,
+                "timestamp": Int64(Date().timeIntervalSince1970 * 1000)
+            ]
+
+            callback(.loading)
+            Database.database().reference(withPath: "Schedules").child(groupKey).childByAutoId().setValue(map) { error, _ in
+                if let error = error {
+                    callback(.failure(error))
+                } else {
+                    callback(.success(startDate))
+                }
+            }
+        } else {
+            callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+        }
+    }
+
+    func removeGroupSchedule(groupKey: String, scheduleKey: String, callback: @escaping Callback<Bool>) {
+        // 빈 경로로 지우면 그룹의 일정이 통째로 지워진다
+        if !groupKey.isEmpty && !scheduleKey.isEmpty {
+            callback(.loading)
+            Database.database().reference(withPath: "Schedules").child(groupKey).child(scheduleKey).removeValue { error, _ in
+                if let error = error {
+                    callback(.failure(error))
+                } else {
+                    callback(.success(true))
+                }
+            }
+        } else {
+            callback(.failure(AppError(message: "일정 정보가 없습니다.")))
+        }
+    }
+
+    // 2026-03-03 → 03.03, 기간이면 03.30 ~ 04.08
+    private static func period(_ startDate: String, _ endDate: String) -> String {
+        let start = startDate.suffix(5).replacingOccurrences(of: "-", with: ".")
+        let end = endDate.suffix(5).replacingOccurrences(of: "-", with: ".")
+
+        return startDate == endDate ? start : "\(start) ~ \(end)"
     }
 }

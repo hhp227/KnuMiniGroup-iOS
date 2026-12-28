@@ -41,6 +41,7 @@
 		0A2BEC8B28C34796002610A8 /* RadioCheckboxBaseContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2BEC8A28C34796002610A8 /* RadioCheckboxBaseContainer.swift */; };
 		0A2EEF1D24FAAD2900DEEE04 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2EEF1C24FAAD2900DEEE04 /* MainViewController.swift */; };
 		C1D2E3F4A5B600380022AABB /* ChatListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600380022AAAA /* ChatListViewController.swift */; };
+		C1D2E3F4A5B600400022AABB /* CreateScheduleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600400022AAAA /* CreateScheduleViewController.swift */; };
 		0A2F097A260CB95700BEF1C8 /* UITextViewExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2F0979260CB95700BEF1C8 /* UITextViewExtension.swift */; };
 		0A3169D72628805E00737A51 /* GroupTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3169D62628805E00737A51 /* GroupTableViewCell.swift */; };
 		0A3169DB2628885E00737A51 /* GroupItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3169DA2628885E00737A51 /* GroupItem.swift */; };
@@ -94,6 +95,7 @@
 		C1D2E3F4A5B60016002211BB /* NotificationRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */; };
 		C1D2E3F4A5B60017002211BB /* NotificationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */; };
 		C1D2E3F4A5B600360022AABB /* ChatListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600360022AAAA /* ChatListViewModel.swift */; };
+		C1D2E3F4A5B600420022AABB /* CreateScheduleViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600420022AAAA /* CreateScheduleViewModel.swift */; };
 		C1D2E3F4A5B60018002211BB /* NotificationTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */; };
 		C1D2E3F4A5B600370022AABB /* ChatRoomTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600370022AAAA /* ChatRoomTableViewCell.swift */; };
 		C1D2E3F4A5B600340022AABB /* MainFeedCells.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600340022AAAA /* MainFeedCells.swift */; };
@@ -175,6 +177,7 @@
 		0A2BEC8A28C34796002610A8 /* RadioCheckboxBaseContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioCheckboxBaseContainer.swift; sourceTree = "<group>"; };
 		0A2EEF1C24FAAD2900DEEE04 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600380022AAAA /* ChatListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatListViewController.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B600400022AAAA /* CreateScheduleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateScheduleViewController.swift; sourceTree = "<group>"; };
 		0A2F0979260CB95700BEF1C8 /* UITextViewExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITextViewExtension.swift; sourceTree = "<group>"; };
 		0A3169D62628805E00737A51 /* GroupTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupTableViewCell.swift; sourceTree = "<group>"; };
 		0A3169DA2628885E00737A51 /* GroupItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupItem.swift; sourceTree = "<group>"; };
@@ -230,6 +233,7 @@
 		C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRepository.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationViewModel.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600360022AAAA /* ChatListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatListViewModel.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B600420022AAAA /* CreateScheduleViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateScheduleViewModel.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60018002211AA /* NotificationTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTableViewCell.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600370022AAAA /* ChatRoomTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatRoomTableViewCell.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600340022AAAA /* MainFeedCells.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainFeedCells.swift; sourceTree = "<group>"; };
@@ -370,6 +374,7 @@
 				3A0DBAAF8C6C7B626ACEBBD6 /* GroupInfoViewController.swift */,
 				0A2EEF1C24FAAD2900DEEE04 /* MainViewController.swift */,
 				C1D2E3F4A5B600380022AAAA /* ChatListViewController.swift */,
+				C1D2E3F4A5B600400022AAAA /* CreateScheduleViewController.swift */,
 				0AA26C0124F22B9600FA4D5A /* LoginViewController.swift */,
 				0A5D0F68250E317B008376EC /* UnivNoticeViewController.swift */,
 				0A5D0F6A250E5F47008376EC /* DrawerViewController.swift */,
@@ -483,6 +488,7 @@
 				44E2F1AF96D0479EF885B2E3 /* ChatViewModel.swift */,
 				C1D2E3F4A5B60017002211AA /* NotificationViewModel.swift */,
 				C1D2E3F4A5B600360022AAAA /* ChatListViewModel.swift */,
+				C1D2E3F4A5B600420022AAAA /* CreateScheduleViewModel.swift */,
 				4C73F14770B3A966B215D3D7 /* StudentMealViewModel.swift */,
 				7A36F27ADB20AC0C45B76502 /* BTLDormMealViewModel.swift */,
 				B70925F1ACB51E981F0FD419 /* MockTimeTableViewModel.swift */,
@@ -643,6 +649,7 @@
 				C1D2E3F4A5B600340022AABB /* MainFeedCells.swift in Sources */,
 				C1D2E3F4A5B60017002211BB /* NotificationViewModel.swift in Sources */,
 				C1D2E3F4A5B600360022AABB /* ChatListViewModel.swift in Sources */,
+				C1D2E3F4A5B600420022AABB /* CreateScheduleViewModel.swift in Sources */,
 				C1D2E3F4A5B60016002211BB /* NotificationRepository.swift in Sources */,
 				C1D2E3F4A5B60015002211BB /* NotificationRemoteDataSource.swift in Sources */,
 				C1D2E3F4A5B60014002211BB /* NotificationItem.swift in Sources */,
@@ -712,6 +719,7 @@
 				0A2BEC8128C34727002610A8 /* RadioButtonCircleStyle.swift in Sources */,
 				0A2EEF1D24FAAD2900DEEE04 /* MainViewController.swift in Sources */,
 				C1D2E3F4A5B600380022AABB /* ChatListViewController.swift in Sources */,
+				C1D2E3F4A5B600400022AABB /* CreateScheduleViewController.swift in Sources */,
 				0A11347124FB9C000029C07C /* DrawerController.swift in Sources */,
 				0AF5B9F02577E4CD00AC9890 /* PlaceholderViewController.swift in Sources */,
 				0A0D74662663C034000DAB30 /* PictureViewController.swift in Sources */,
