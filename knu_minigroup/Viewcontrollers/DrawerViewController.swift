@@ -700,6 +700,10 @@ class ProfileViewController: UIViewController {
 
     private let activityIndicatorView = UIActivityIndicatorView(style: .large)
 
+    private let departmentSwitch = UISwitch()
+
+    private let userNumberSwitch = UISwitch()
+
     private let viewModel = ProfileViewModel()
 
     private lazy var applyButton = UIBarButtonItem(title: "적용", style: .plain, target: self, action: #selector(applyClick))
@@ -727,6 +731,10 @@ class ProfileViewController: UIViewController {
         profileImageView.backgroundColor = .systemGray5
         profileImageView.isUserInteractionEnabled = true
         profileImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(profileImageClick)))
+        departmentSwitch.onTintColor = .colorPrimary
+        departmentSwitch.addTarget(self, action: #selector(departmentSwitchChange), for: .valueChanged)
+        userNumberSwitch.onTintColor = .colorPrimary
+        userNumberSwitch.addTarget(self, action: #selector(userNumberSwitchChange), for: .valueChanged)
         activityIndicatorView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scrollView)
         view.addSubview(activityIndicatorView)
@@ -773,6 +781,15 @@ class ProfileViewController: UIViewController {
                 self?.navigationItem.rightBarButtonItem = image != nil ? self?.applyButton : nil
             }
             .store(in: &cancellables)
+        viewModel.$visibility
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] visibility in
+                self?.departmentSwitch.isEnabled = visibility != nil
+                self?.departmentSwitch.setOn(visibility?.isDepartmentPublic == true, animated: true)
+                self?.userNumberSwitch.isEnabled = visibility != nil
+                self?.userNumberSwitch.setOn(visibility?.isUserNumberPublic == true, animated: true)
+            }
+            .store(in: &cancellables)
         viewModel.$isLoading
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isLoading in
@@ -817,6 +834,11 @@ class ProfileViewController: UIViewController {
         cardStackView.addArrangedSubview(makeInfoRow(label: "이메일", value: user?.email))
         cardStackView.addArrangedSubview(makeRowDivider())
         cardStackView.addArrangedSubview(makeInfoRow(label: "연락처", value: user?.phoneNumber))
+        cardStackView.addArrangedSubview(makeCaption("멤버 정보 공개 설정"))
+        cardStackView.addArrangedSubview(makeSwitchRow(label: "학과 공개", switchView: departmentSwitch))
+        cardStackView.addArrangedSubview(makeRowDivider())
+        cardStackView.addArrangedSubview(makeSwitchRow(label: "학번 공개", switchView: userNumberSwitch))
+        cardStackView.addArrangedSubview(makeDescription("소모임의 멤버 정보 창에서 다른 사람에게 보여줄지 정합니다. 학번은 입학년도만 보이며(예: 21학번), 내 프로필에는 항상 표시됩니다."))
         cardStackView.setCustomSpacing(20, after: cardStackView.arrangedSubviews[cardStackView.arrangedSubviews.count - 1])
         cardStackView.addArrangedSubview(makeSyncButton())
     }
@@ -827,6 +849,14 @@ class ProfileViewController: UIViewController {
 
     @objc private func applyClick() {
         viewModel.uploadImage()
+    }
+
+    @objc private func departmentSwitchChange() {
+        viewModel.setDepartmentPublic(departmentSwitch.isOn)
+    }
+
+    @objc private func userNumberSwitchChange() {
+        viewModel.setUserNumberPublic(userNumberSwitch.isOn)
     }
 
     @objc private func syncClick() {
@@ -872,6 +902,28 @@ class ProfileViewController: UIViewController {
             valueView.centerYAnchor.constraint(equalTo: row.centerYAnchor)
         ])
         return row
+    }
+
+    private func makeSwitchRow(label: String, switchView: UISwitch) -> UIView {
+        let labelView = UILabel()
+        let row = UIStackView(arrangedSubviews: [labelView, switchView])
+
+        labelView.font = .systemFont(ofSize: 14)
+        labelView.text = label
+        switchView.accessibilityLabel = label
+        row.alignment = .center
+        row.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        return row
+    }
+
+    private func makeDescription(_ text: String) -> UIView {
+        let label = UILabel()
+
+        label.font = .systemFont(ofSize: 12)
+        label.textColor = .secondaryLabel
+        label.numberOfLines = 0
+        label.text = text
+        return label
     }
 
     private func makeCaption(_ text: String) -> UIView {

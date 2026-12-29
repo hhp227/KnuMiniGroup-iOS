@@ -34,6 +34,10 @@ class UserRepository {
         userRemoteDataSource.rejectMember(uid: uid, callback: callback)
     }
 
+    func getMemberInfo(uid: String, callback: @escaping Callback<MemberItem>) {
+        userRemoteDataSource.getMemberInfo(uid: uid, callback: callback)
+    }
+
     func getUserList(limit: Int, callback: @escaping Callback<[(key: String, value: MemberItem)]>) {
         userRemoteDataSource.getUserList(limit: limit, callback: callback)
     }

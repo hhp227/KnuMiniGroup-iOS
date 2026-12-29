@@ -171,6 +171,9 @@
 		D2E3F4A5B6C7000000000044 /* FileLocalDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000043 /* FileLocalDataSource.swift */; };
 		D2E3F4A5B6C7000000000046 /* FileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000045 /* FileRepository.swift */; };
 		D2E3F4A5B6C7000000000048 /* EmojiSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000047 /* EmojiSelectorView.swift */; };
+		D2E3F4A5B6C7000000000062 /* UserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000061 /* UserViewModel.swift */; };
+		D2E3F4A5B6C7000000000064 /* UserDialogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000063 /* UserDialogViewController.swift */; };
+		D2E3F4A5B6C7000000000072 /* ProfileVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000071 /* ProfileVisibility.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -335,6 +338,9 @@
 		D2E3F4A5B6C7000000000043 /* FileLocalDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLocalDataSource.swift; sourceTree = "<group>"; };
 		D2E3F4A5B6C7000000000045 /* FileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRepository.swift; sourceTree = "<group>"; };
 		D2E3F4A5B6C7000000000047 /* EmojiSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSelectorView.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000061 /* UserViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserViewModel.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000063 /* UserDialogViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDialogViewController.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000071 /* ProfileVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileVisibility.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -419,6 +425,7 @@
 				5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */,
 				5AECCC7961F63825C00D4192 /* MessageItem.swift */,
 				D2E3F4A5B6C7000000000041 /* LocalFile.swift */,
+				D2E3F4A5B6C7000000000071 /* ProfileVisibility.swift */,
 				8BEFA262F2A2F6FE1C21F8C3 /* MemberItem.swift */,
 				A9328F362B71713672EB21DD /* TimetableItem.swift */,
 				0A3169DA2628885E00737A51 /* GroupItem.swift */,
@@ -456,6 +463,7 @@
 				0A21862E257924B700ACD350 /* Tab1ViewController.swift */,
 				0A218631257924D100ACD350 /* Tab2ViewController.swift */,
 				0A218634257924F000ACD350 /* Tab3ViewController.swift */,
+				D2E3F4A5B6C7000000000063 /* UserDialogViewController.swift */,
 				0A2186372579251A00ACD350 /* Tab4ViewController.swift */,
 				0A236E8825F6638300C30737 /* ArticleViewController.swift */,
 				0ACEE73C2604E1C500A4D4C8 /* WriteViewController.swift */,
@@ -553,6 +561,7 @@
 				663C23E809DD661625FE9AE1 /* Tab1ViewModel.swift */,
 				0ABF436B1DF8E7AC7D83187A /* Tab2ViewModel.swift */,
 				C4C5C1CF8AD154C7F973AD3F /* Tab3ViewModel.swift */,
+				D2E3F4A5B6C7000000000061 /* UserViewModel.swift */,
 				D2E3F4A5B6C7000000000013 /* YoutubeSearchViewModel.swift */,
 				D2E3F4A5B6C7000000000011 /* DefaultSettingViewModel.swift */,
 				D2E3F4A5B6C700000000000F /* MemberManagementViewModel.swift */,
@@ -763,6 +772,7 @@
 				997BFEEB54832DFD0A4AB850 /* YouTubeItem.swift in Sources */,
 				A3EA17BF1C425562BA7F294A /* MessageItem.swift in Sources */,
 				D2E3F4A5B6C7000000000042 /* LocalFile.swift in Sources */,
+				D2E3F4A5B6C7000000000072 /* ProfileVisibility.swift in Sources */,
 				B5B8BB86327628161A972E4F /* MemberItem.swift in Sources */,
 				E6C2A993F75DC1093C1692BB /* TimetableItem.swift in Sources */,
 				98D4E658EA20DB8CE5BBC07A /* ArticleRepository.swift in Sources */,
@@ -806,6 +816,7 @@
 				32DD6724B03AD110D062F410 /* Tab1ViewModel.swift in Sources */,
 				3C24122CAA58FCD13E2AD8F7 /* Tab2ViewModel.swift in Sources */,
 				A7048C2DCDF3EC46D9BB890D /* Tab3ViewModel.swift in Sources */,
+				D2E3F4A5B6C7000000000062 /* UserViewModel.swift in Sources */,
 				D2E3F4A5B6C7000000000014 /* YoutubeSearchViewModel.swift in Sources */,
 				D2E3F4A5B6C7000000000012 /* DefaultSettingViewModel.swift in Sources */,
 				D2E3F4A5B6C7000000000010 /* MemberManagementViewModel.swift in Sources */,
@@ -861,6 +872,7 @@
 				0A2F097A260CB95700BEF1C8 /* UITextViewExtension.swift in Sources */,
 				0A11347524FBFB2F0029C07C /* EmbedMainControllerSegue.swift in Sources */,
 				0A218635257924F000ACD350 /* Tab3ViewController.swift in Sources */,
+				D2E3F4A5B6C7000000000064 /* UserDialogViewController.swift in Sources */,
 				0A15CB7E2616024900B3AD9C /* SemesterTimetableViewController.swift in Sources */,
 				0A2BEC8528C34754002610A8 /* RadioButtonContainer.swift in Sources */,
 				0A03AEA42519083F00677BDF /* CreateViewController.swift in Sources */,

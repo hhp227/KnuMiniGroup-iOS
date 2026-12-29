@@ -16,12 +16,16 @@ class ProfileViewModel {
     // 고른 뒤 아직 올리지 않은 사진
     @Published private(set) var image: UIImage?
 
+    // 아직 읽지 못했으면 nil이고, 이때는 설정을 바꿀 수 없다
+    @Published private(set) var visibility: ProfileVisibility?
+
     @Published private(set) var message: String?
 
     private let profileRepository = ProfileRepository()
 
     init() {
         user = profileRepository.user
+        fetchVisibility()
     }
 
     func setImage(_ image: UIImage) {
@@ -68,6 +72,47 @@ class ProfileViewModel {
             case .failure(let error):
                 self?.isLoading = false
                 self?.message = error.localizedDescription
+            }
+        }
+    }
+
+    func setDepartmentPublic(_ isPublic: Bool) {
+        if var visibility = visibility {
+            visibility.isDepartmentPublic = isPublic
+            updateVisibility(visibility)
+        }
+    }
+
+    func setUserNumberPublic(_ isPublic: Bool) {
+        if var visibility = visibility {
+            visibility.isUserNumberPublic = isPublic
+            updateVisibility(visibility)
+        }
+    }
+
+    private func fetchVisibility() {
+        profileRepository.getProfileVisibility { [weak self] result in
+            DispatchQueue.main.async {
+                switch result {
+                case .loading:
+                    break
+                case .success(let visibility):
+                    self?.visibility = visibility
+                case .failure:
+                    self?.visibility = nil
+                    self?.message = "공개 설정을 불러오지 못했습니다."
+                }
+            }
+        }
+    }
+
+    // 먼저 화면에 반영하고, 저장하지 못하면 저장되어 있는 값을 다시 읽어 되돌린다
+    private func updateVisibility(_ visibility: ProfileVisibility) {
+        visibility = visibility
+        profileRepository.updateProfileVisibility(visibility) { [weak self] result in
+            if case .failure = result {
+                self?.message = "공개 설정을 저장하지 못했습니다."
+                self?.fetchVisibility()
             }
         }
     }

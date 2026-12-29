@@ -91,6 +91,87 @@ class UserRemoteDataSource {
         })
     }
 
+    // 멤버 정보 창에 보여줄 학과, 입학년도, 역할, 가입일. 없거나 읽지 못한 값은 nil이다. (Android getMemberInfo 대응)
+    // 전화번호처럼 보여주지 않는 값까지 내려받지 않도록 Users/{uid} 전체 대신 필요한 항목만 읽는다.
+    func getMemberInfo(uid: String, callback: @escaping Callback<MemberItem>) {
+        guard let groupKey = groupKey, !groupKey.isEmpty, !uid.isEmpty else {
+            callback(.failure(AppError(message: "그룹 정보가 없습니다.")))
+            return
+        }
+        let databaseReference = Database.database().reference()
+        let userReference = databaseReference.child("Users").child(uid)
+        let groupReference = databaseReference.child("Groups").child(groupKey)
+        let references = [
+            "department": userReference.child("department"),
+            "userNumber": userReference.child("userNumber"),
+            "authorUid": groupReference.child("authorUid"),
+            "timestamp": groupReference.child("timestamp"),
+            "joinTime": groupReference.child("joinTimes").child(uid)
+        ]
+        // 본인이 비공개로 바꾼 값은 읽지 않는다. 공개 여부를 확인하지 못해도 읽지 않는다
+        let visibilityReferences = [
+            "department": userReference.child(ProfileVisibility.departmentPublicKey),
+            "userNumber": userReference.child(ProfileVisibility.userNumberPublicKey)
+        ]
+        let dispatchGroup = DispatchGroup()
+        var values = [String: Any]()
+
+        callback(.loading)
+        for (name, reference) in references {
+            let read = {
+                reference.observeSingleEvent(of: .value, with: { snapshot in
+                    values[name] = snapshot.value
+                    dispatchGroup.leave()
+                }, withCancel: { _ in
+                    dispatchGroup.leave()
+                })
+            }
+
+            dispatchGroup.enter()
+            if let visibilityReference = visibilityReferences[name] {
+                visibilityReference.observeSingleEvent(of: .value, with: { snapshot in
+                    if snapshot.value as? Bool == false {
+                        dispatchGroup.leave()
+                    } else {
+                        read()
+                    }
+                }, withCancel: { _ in
+                    dispatchGroup.leave()
+                })
+            } else {
+                read()
+            }
+        }
+        dispatchGroup.notify(queue: .main) {
+            let isAuthor = values["authorUid"] as? String == uid
+            // 가입 시각을 기록하기 전에 만든 그룹이면 그룹을 만든 사람만 그룹 생성 시각으로 대신한다
+            let joinTime = values["joinTime"] as? NSNumber ?? (isAuthor ? values["timestamp"] as? NSNumber : nil)
+
+            callback(.success(MemberItem(
+                uid: uid,
+                name: nil,
+                stuNum: UserRemoteDataSource.admissionYear(values["userNumber"]),
+                dept: (values["department"] as? String)?.trimmingCharacters(in: .whitespaces),
+                div: isAuthor ? "운영자" : nil,
+                regDate: joinTime.map {
+                    DateUtil.getDate(Date(timeIntervalSince1970: $0.doubleValue / 1000)).replacingOccurrences(of: "-", with: ".")
+                }
+            )))
+        }
+    }
+
+    // 학번 전체는 보여주지 않고 입학년도만 쓴다 (예: 2021123456 → 21학번).
+    // 연도로 시작하는 10자리가 아니면 입학년도를 알 수 없으므로 nil을 돌려준다.
+    private static func admissionYear(_ userNumber: Any?) -> String? {
+        let number = (userNumber as? String ?? (userNumber as? NSNumber)?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+
+        guard number.range(of: "^(19|20)[0-9]{8}$", options: .regularExpression) != nil,
+              let year = Int(number.prefix(4)), year <= Calendar(identifier: .gregorian).component(.year, from: Date()) else {
+            return nil
+        }
+        return "\(number.dropFirst(2).prefix(2))학번"
+    }
+
     private static func formatDate(_ timestamp: Int64) -> String {
         let dateFormatter = DateFormatter()
 

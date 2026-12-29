@@ -38,6 +38,31 @@ class ProfileRepository {
         }
     }
 
+    func getProfileVisibility(callback: @escaping Callback<ProfileVisibility>) {
+        guard let uid = user?.uid else {
+            callback(.failure(AppError(message: "로그인이 필요합니다.")))
+            return
+        }
+        profileRemoteDataSource.getSchoolProfile(uid: uid) { result in
+            switch result {
+            case .loading:
+                callback(.loading)
+            case .success(let profile):
+                callback(.success(ProfileVisibility(dictionary: profile)))
+            case .failure(let error):
+                callback(.failure(error))
+            }
+        }
+    }
+
+    func updateProfileVisibility(_ visibility: ProfileVisibility, callback: @escaping Callback<ProfileVisibility>) {
+        guard let uid = user?.uid else {
+            callback(.failure(AppError(message: "로그인이 필요합니다.")))
+            return
+        }
+        profileRemoteDataSource.updateProfileVisibility(uid: uid, visibility: visibility, callback: callback)
+    }
+
     func uploadProfileImage(_ image: UIImage, callback: @escaping Callback<String>) {
         guard let uid = user?.uid else {
             callback(.failure(AppError(message: "로그인 정보를 찾을 수 없습니다.")))

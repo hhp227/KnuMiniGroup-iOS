@@ -39,6 +39,17 @@ class ProfileRemoteDataSource {
         }
     }
 
+    func updateProfileVisibility(uid: String, visibility: ProfileVisibility, callback: @escaping Callback<ProfileVisibility>) {
+        callback(.loading)
+        Database.database().reference(withPath: "Users").child(uid).updateChildValues(visibility.toMap()) { error, _ in
+            if let error = error {
+                callback(.failure(error))
+            } else {
+                callback(.success(visibility))
+            }
+        }
+    }
+
     // 표시 쪽은 uid로 URL을 조립하므로(EndPoint.USER_IMAGE) 경로를 uid로 고정하고 덮어쓴다
     func uploadProfileImage(uid: String, imageData: Data, callback: @escaping Callback<String>) {
         let metadata = StorageMetadata()
