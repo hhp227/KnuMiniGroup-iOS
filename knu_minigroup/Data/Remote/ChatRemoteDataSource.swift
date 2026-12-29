@@ -7,10 +7,17 @@
 
 import Foundation
 import FirebaseDatabase
+import FirebaseStorage
 
 class ChatRemoteDataSource {
     // 채팅 목록에서 안 읽은 메시지를 세는 범위. 화면에는 99+까지만 표시한다
     private static let unreadLimit: UInt = 100
+
+    // 기본값(10분)이면 연결이 끊겼을 때 전송 중 상태가 너무 오래 이어진다
+    private static let maxUploadRetryTime: TimeInterval = 60
+
+    // Content-Disposition 헤더에 그대로 쓸 수 있는 글자. 나머지는 퍼센트 인코딩한다
+    private static let fileNameCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._")
 
     private let databaseReference = Database.database().reference(withPath: "Messages")
 
@@ -326,20 +333,108 @@ class ChatRemoteDataSource {
         })
     }
 
+    // 채팅 이미지를 Storage에 올리고 다운로드 URL을 돌려준다
+    func addChatImage(uid: String, imageData: Data, callback: @escaping Callback<String>) {
+        let storageReference = createStorageReference(uid: uid, fileExtension: "jpg")
+        let metadata = StorageMetadata()
+
+        metadata.contentType = "image/jpeg"
+        callback(.loading)
+        storageReference.putData(imageData, metadata: metadata) { _, error in
+            Self.fetchDownloadUrl(storageReference, uploadError: error, callback: callback)
+        }
+    }
+
+    // 채팅 파일을 Storage에 올리고 다운로드 URL을 돌려준다
+    func addChatFile(uid: String, file: LocalFile, callback: @escaping Callback<String>) {
+        let storageReference = createStorageReference(uid: uid, fileExtension: file.url.pathExtension)
+        let metadata = StorageMetadata()
+
+        metadata.contentType = file.mimeType
+        // 브라우저가 파일을 바로 열지 않고 원래 이름으로 내려받게 한다
+        metadata.contentDisposition = "attachment; filename*=UTF-8''\(file.name.addingPercentEncoding(withAllowedCharacters: Self.fileNameCharacters) ?? "file")"
+        callback(.loading)
+        storageReference.putFile(from: file.url, metadata: metadata) { _, error in
+            Self.fetchDownloadUrl(storageReference, uploadError: error, callback: callback)
+        }
+    }
+
+    // 새 폴더는 Storage 규칙을 따로 열어야 하므로 이미 쓰고 있는 유저별 이미지 폴더에 올린다
+    private func createStorageReference(uid: String, fileExtension: String) -> StorageReference {
+        let storage = Storage.storage()
+        let isValidExtension = fileExtension.range(of: "^[A-Za-z0-9]{1,10}$", options: .regularExpression) != nil
+        let fileName = "chat_\(Int64(Date().timeIntervalSince1970 * 1000))" + (isValidExtension ? "." + fileExtension : "")
+
+        storage.maxUploadRetryTime = Self.maxUploadRetryTime
+        return storage.reference(withPath: "article_images").child(uid).child(fileName)
+    }
+
+    private static func fetchDownloadUrl(_ storageReference: StorageReference, uploadError: Error?, callback: @escaping Callback<String>) {
+        if let uploadError = uploadError {
+            callback(.failure(uploadError))
+        } else {
+            storageReference.downloadURL { url, error in
+                DispatchQueue.main.async {
+                    if let url = url {
+                        callback(.success(url.absoluteString))
+                    } else {
+                        callback(.failure(error ?? AppError(message: "업로드에 실패했습니다.")))
+                    }
+                }
+            }
+        }
+    }
+
     func sendMessage(user: User, receiver: String, isGroupChat: Bool, text: String) {
+        sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, map: createMessageMap(user: user, text: text, type: "text"), onFailure: nil)
+    }
+
+    // 보낸 메시지의 key를 돌려준다. 서버가 메시지를 거절하면 onFailure를 부른다
+    func sendImageMessage(user: User, receiver: String, isGroupChat: Bool, text: String, imageUrl: String, onFailure: @escaping (Error) -> Void) -> String? {
+        var map = createMessageMap(user: user, text: text, type: "image")
+
+        map["image"] = imageUrl
+        return sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, map: map, onFailure: onFailure)
+    }
+
+    // 보낸 메시지의 key를 돌려준다. 서버가 메시지를 거절하면 onFailure를 부른다
+    func sendFileMessage(user: User, receiver: String, isGroupChat: Bool, text: String, file: LocalFile, fileUrl: String, onFailure: @escaping (Error) -> Void) -> String? {
+        var map = createMessageMap(user: user, text: text, type: "file")
+
+        map["fileUrl"] = fileUrl
+        map["fileName"] = file.name
+        map["fileSize"] = file.size
+        return sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, map: map, onFailure: onFailure)
+    }
+
+    private func createMessageMap(user: User, text: String, type: String) -> [String: Any] {
         var map = [String: Any]()
 
         map["from"] = user.uid
         map["name"] = user.name
         map["message"] = text
-        map["type"] = "text"
+        map["type"] = type
         map["seen"] = false
         map["timestamp"] = Int64(Date().timeIntervalSince1970 * 1000)
+        return map
+    }
+
+    @discardableResult
+    private func sendMessage(user: User, receiver: String, isGroupChat: Bool, map: [String: Any], onFailure: ((Error) -> Void)?) -> String? {
+        let completion: (Error?, DatabaseReference) -> Void = { error, _ in
+            if let error = error {
+                onFailure?(error)
+            }
+        }
+
         if isGroupChat {
-            databaseReference.child(receiver).childByAutoId().setValue(map)
+            let messageReference = databaseReference.child(receiver).childByAutoId()
+
+            messageReference.setValue(map, withCompletionBlock: completion)
+            return messageReference.key
         } else {
             guard let uid = user.uid, let pushId = databaseReference.child(uid).child(receiver).childByAutoId().key else {
-                return
+                return nil
             }
             let receiverPath = receiver + "/" + uid + "/"
             let senderPath = uid + "/" + receiver + "/"
@@ -347,7 +442,8 @@ class ChatRemoteDataSource {
 
             messageMap[receiverPath + pushId] = map
             messageMap[senderPath + pushId] = map
-            databaseReference.updateChildValues(messageMap)
+            databaseReference.updateChildValues(messageMap, withCompletionBlock: completion)
+            return pushId
         }
     }
 }

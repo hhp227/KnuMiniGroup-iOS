@@ -56,6 +56,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>게시글, 프로필, 그룹 사진 촬영에 사용됩니다</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>채팅에서 보낼 사진을 고르는 데 사용됩니다</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

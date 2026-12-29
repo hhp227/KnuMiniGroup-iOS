@@ -42,6 +42,22 @@ class ChatRepository {
         chatRemoteDataSource.sendMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, text: text)
     }
 
+    func addChatImage(uid: String, imageData: Data, callback: @escaping Callback<String>) {
+        chatRemoteDataSource.addChatImage(uid: uid, imageData: imageData, callback: callback)
+    }
+
+    func sendImageMessage(user: User, receiver: String, isGroupChat: Bool, text: String, imageUrl: String, onFailure: @escaping (Error) -> Void) -> String? {
+        return chatRemoteDataSource.sendImageMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, text: text, imageUrl: imageUrl, onFailure: onFailure)
+    }
+
+    func addChatFile(uid: String, file: LocalFile, callback: @escaping Callback<String>) {
+        chatRemoteDataSource.addChatFile(uid: uid, file: file, callback: callback)
+    }
+
+    func sendFileMessage(user: User, receiver: String, isGroupChat: Bool, text: String, file: LocalFile, fileUrl: String, onFailure: @escaping (Error) -> Void) -> String? {
+        return chatRemoteDataSource.sendFileMessage(user: user, receiver: receiver, isGroupChat: isGroupChat, text: text, file: file, fileUrl: fileUrl, onFailure: onFailure)
+    }
+
     func leaveChatRoom(currentUserUid: String, receiver: String, callback: @escaping Callback<Void>) {
         chatRemoteDataSource.leaveChatRoom(currentUserUid: currentUserUid, receiver: receiver, callback: callback)
     }

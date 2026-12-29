@@ -8,10 +8,12 @@
 //  그룹 채팅 (Android의 ChatActivity 대응)
 //
 
+import Photos
 import UIKit
+import UniformTypeIdentifiers
 import Combine
 
-class ChatViewController: UIViewController, UITableViewDelegate, UITableViewDataSource {
+class ChatViewController: UIViewController, UITableViewDelegate, UITableViewDataSource, UIGestureRecognizerDelegate, UIDocumentPickerDelegate {
     @IBOutlet weak var toolbarBottomConstraint: NSLayoutConstraint!
 
     @IBOutlet weak var toolbarView: UIView!
@@ -32,6 +34,25 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
     private let tableView = UITableView()
 
     private let inputTextField = UITextField()
+
+    // 입력창 위의 버튼 줄
+    private let actionBarView = UIView()
+
+    private let emojiButton = UIButton(type: .system)
+
+    private let fileButton = UIButton(type: .system)
+
+    private let imageButton = UIButton(type: .system)
+
+    private let emojiSelectorView = EmojiSelectorView()
+
+    private let imageSelectorView = ImageSelectorView()
+
+    // 지금 떠 있는 키보드 높이. 아래 안전 영역은 뺀 값이다
+    private var keyboardHeight: CGFloat = 0
+
+    // 선택 칸은 마지막으로 뜬 키보드와 같은 높이로 연다
+    private var selectorHeight: CGFloat = 320
 
     private let jumpToBottomButton = UIButton(type: .system)
 
@@ -54,6 +75,9 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     private var renderedCount = 0
 
+    // 테이블에 그려진 목록. 뷰모델의 목록은 다시 그리기 전에 먼저 줄어들 수 있어 따로 둔다
+    private var displayItemList = [(key: String, value: MessageItem)]()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = ChatViewModel(receiver: receiver, isGroupChat: isGroupChat)
@@ -64,7 +88,10 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
-        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler)))
+        let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(tapGestureHandler))
+
+        tapGestureRecognizer.delegate = self
+        view.addGestureRecognizer(tapGestureRecognizer)
         observeViewModel()
         viewModel.fetchMessageList()
     }
@@ -92,11 +119,12 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
         tableView.register(ChatMessageTableViewCell.self, forCellReuseIdentifier: "messageCell")
         view.insertSubview(tableView, belowSubview: toolbarView)
+        setupActionBar()
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: toolbarView.topAnchor)
+            tableView.bottomAnchor.constraint(equalTo: actionBarView.topAnchor)
         ])
         // 툴바에 입력 필드 추가 (스토리보드 툴바 내 텍스트필드가 아웃렛 연결되어 있지 않아 코드로 구성)
         // Android 입력바: borderless EditText, 텍스트 #626262
@@ -105,6 +133,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         inputTextField.borderStyle = .none
         inputTextField.textColor = .chatInputText
         inputTextField.addTarget(self, action: #selector(textFieldDidChange), for: .editingChanged)
+        inputTextField.addTarget(self, action: #selector(textFieldDidBeginEditing), for: .editingDidBegin)
         toolbarView.addSubview(inputTextField)
         NSLayoutConstraint.activate([
             inputTextField.leadingAnchor.constraint(equalTo: toolbarView.leadingAnchor, constant: 10),
@@ -113,6 +142,146 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         ])
         updateSendButtonState()
         setupJumpToBottomButton()
+    }
+
+    private func setupActionBar() {
+        let dividerView = UIView()
+
+        actionBarView.translatesAutoresizingMaskIntoConstraints = false
+        actionBarView.backgroundColor = .white
+        setupActionButton(emojiButton, imageName: "face.smiling", label: "이모티콘", action: #selector(emojiButtonClick))
+        setupActionButton(fileButton, imageName: "paperclip", label: "파일 첨부", action: #selector(fileButtonClick))
+        setupActionButton(imageButton, imageName: "photo", label: "사진 선택", action: #selector(imageButtonClick))
+        let buttonStackView = UIStackView(arrangedSubviews: [emojiButton, fileButton, imageButton])
+
+        buttonStackView.translatesAutoresizingMaskIntoConstraints = false
+        dividerView.translatesAutoresizingMaskIntoConstraints = false
+        dividerView.backgroundColor = UIColor(white: 0, alpha: 0.12)
+        emojiSelectorView.onSelect = { [weak self] emoji in
+            self?.insertEmoji(emoji)
+        }
+        imageSelectorView.onSelect = { [weak self] image in
+            self?.selectImage(image)
+        }
+        view.addSubview(actionBarView)
+        actionBarView.addSubview(buttonStackView)
+        actionBarView.addSubview(dividerView)
+        NSLayoutConstraint.activate([
+            actionBarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            actionBarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            actionBarView.bottomAnchor.constraint(equalTo: toolbarView.topAnchor),
+            actionBarView.heightAnchor.constraint(equalToConstant: 40),
+            buttonStackView.leadingAnchor.constraint(equalTo: actionBarView.leadingAnchor, constant: 4),
+            buttonStackView.centerYAnchor.constraint(equalTo: actionBarView.centerYAnchor),
+            dividerView.leadingAnchor.constraint(equalTo: actionBarView.leadingAnchor),
+            dividerView.trailingAnchor.constraint(equalTo: actionBarView.trailingAnchor),
+            dividerView.bottomAnchor.constraint(equalTo: actionBarView.bottomAnchor),
+            dividerView.heightAnchor.constraint(equalToConstant: 0.5)
+        ])
+        for selectorView in [emojiSelectorView, imageSelectorView] {
+            selectorView.translatesAutoresizingMaskIntoConstraints = false
+            selectorView.isHidden = true
+            view.addSubview(selectorView)
+            NSLayoutConstraint.activate([
+                selectorView.topAnchor.constraint(equalTo: toolbarView.bottomAnchor),
+                selectorView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                selectorView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                selectorView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            ])
+        }
+    }
+
+    private func setupActionButton(_ button: UIButton, imageName: String, label: String, action: Selector) {
+        button.setImage(UIImage(systemName: imageName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20)), for: .normal)
+        button.tintColor = .gray
+        button.accessibilityLabel = label
+        button.addTarget(self, action: action, for: .touchUpInside)
+        button.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 40).isActive = true
+    }
+
+    @objc private func emojiButtonClick() {
+        viewModel.showEmojiSelector()
+    }
+
+    @objc private func fileButtonClick() {
+        let documentPickerViewController = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: true)
+
+        documentPickerViewController.delegate = self
+        viewModel.hideSelector()
+        present(documentPickerViewController, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        if let url = urls.first {
+            viewModel.selectFile(url)
+        }
+    }
+
+    private func insertEmoji(_ emoji: String) {
+        inputTextField.text = (inputTextField.text ?? "") + emoji
+        updateSendButtonState()
+    }
+
+    private func showSendFileAlert(_ file: LocalFile) {
+        let size = ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)
+        let alert = UIAlertController(title: "파일 첨부", message: "\(file.name) (\(size))\n이 파일을 보낼까요?", preferredStyle: .alert)
+
+        alert.addAction(UIAlertAction(title: "취소", style: .cancel) { [weak self] _ in
+            self?.viewModel.cancelFile(file)
+        })
+        alert.addAction(UIAlertAction(title: "전송", style: .default) { [weak self] _ in
+            self?.viewModel.sendFile(file)
+        })
+        presentWhenReady(alert)
+    }
+
+    // 파일 선택기가 닫히는 중에는 다른 창을 띄울 수 없어 다 닫힐 때까지 기다린다
+    private func presentWhenReady(_ alert: UIAlertController) {
+        if presentedViewController == nil {
+            present(alert, animated: true)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                self?.presentWhenReady(alert)
+            }
+        }
+    }
+
+    private func showOpenFileAlert(_ messageItem: MessageItem) {
+        let alert = UIAlertController(title: "파일 받기", message: messageItem.fileOpenMessage, preferredStyle: .alert)
+
+        alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+        alert.addAction(UIAlertAction(title: "받기", style: .default) { [weak self] _ in
+            if let url = messageItem.downloadUrl {
+                UIApplication.shared.open(url)
+            } else {
+                self?.view.makeToast(message: "파일을 열 수 없습니다.")
+            }
+        })
+        present(alert, animated: true)
+    }
+
+    @objc private func imageButtonClick() {
+        viewModel.showImageSelector()
+    }
+
+    @objc private func textFieldDidBeginEditing() {
+        viewModel.hideSelector()
+    }
+
+    private func selectImage(_ image: PHAsset) {
+        if let selectedImage = viewModel.selectedImage, selectedImage != image {
+            let alert = UIAlertController(title: "안내", message: "1개만 선택할 수 있습니다.", preferredStyle: .alert)
+
+            alert.addAction(UIAlertAction(title: "확인", style: .default))
+            present(alert, animated: true)
+        } else {
+            viewModel.toggleImage(image)
+        }
+    }
+
+    private func showPicture(imageUrl: String) {
+        present(PictureViewController(imageUrl: imageUrl), animated: true)
     }
 
     private func setupJumpToBottomButton() {
@@ -133,7 +302,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         view.insertSubview(jumpToBottomButton, aboveSubview: tableView)
         NSLayoutConstraint.activate([
             jumpToBottomButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            jumpToBottomButton.bottomAnchor.constraint(equalTo: toolbarView.topAnchor, constant: -16),
+            jumpToBottomButton.bottomAnchor.constraint(equalTo: actionBarView.topAnchor, constant: -16),
             jumpToBottomButton.widthAnchor.constraint(equalToConstant: 128),
             jumpToBottomButton.heightAnchor.constraint(equalToConstant: 36)
         ])
@@ -141,8 +310,8 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     // 최신 메시지에서 멀어졌을 때만 버튼을 보인다 — 아래에 메시지가 5개 이상 남았거나 화면 높이보다 더 올라간 경우
     private func updateJumpToBottomButton() {
-        let lastVisibleRow = tableView.indexPathsForVisibleRows?.last?.row ?? viewModel.messageItemList.count - 1
-        let itemsBelow = viewModel.messageItemList.count - 1 - lastVisibleRow
+        let lastVisibleRow = tableView.indexPathsForVisibleRows?.last?.row ?? displayItemList.count - 1
+        let itemsBelow = displayItemList.count - 1 - lastVisibleRow
         let remainingHeight = tableView.contentSize.height - tableView.contentOffset.y - tableView.bounds.height
         let isVisible = itemsBelow > 0 && (itemsBelow > Self.jumpToBottomItemThreshold || remainingHeight > tableView.bounds.height)
 
@@ -159,7 +328,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
     }
 
     @objc private func jumpToBottomClick() {
-        let lastRow = viewModel.messageItemList.count - 1
+        let lastRow = displayItemList.count - 1
 
         guard lastRow >= 0 else {
             return
@@ -178,8 +347,8 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
             return
         }
         isJumpingToBottom = false
-        if !viewModel.messageItemList.isEmpty {
-            tableView.scrollToRow(at: IndexPath(row: viewModel.messageItemList.count - 1, section: 0), at: .bottom, animated: false)
+        if !displayItemList.isEmpty {
+            tableView.scrollToRow(at: IndexPath(row: displayItemList.count - 1, section: 0), at: .bottom, animated: false)
         }
     }
 
@@ -189,23 +358,23 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
     }
 
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-        if viewModel.messageItemList.indices.contains(indexPath.row) {
-            rowHeights[viewModel.messageItemList[indexPath.row].key] = cell.bounds.height
+        if displayItemList.indices.contains(indexPath.row) {
+            rowHeights[displayItemList[indexPath.row].key] = cell.bounds.height
             updateUnreadCount(cell, row: indexPath.row)
         }
     }
 
     private func updateUnreadCount(_ cell: UITableViewCell, row: Int) {
-        let entry = viewModel.messageItemList[row]
+        let entry = displayItemList[row]
 
         (cell as? ChatMessageTableViewCell)?.setUnreadCount(viewModel.unreadCount(key: entry.key, messageItem: entry.value))
     }
 
     func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
-        guard viewModel.messageItemList.indices.contains(indexPath.row) else {
+        guard displayItemList.indices.contains(indexPath.row) else {
             return tableView.estimatedRowHeight
         }
-        return rowHeights[viewModel.messageItemList[indexPath.row].key] ?? tableView.estimatedRowHeight
+        return rowHeights[displayItemList[indexPath.row].key] ?? tableView.estimatedRowHeight
     }
 
     @objc private func textFieldDidChange() {
@@ -214,18 +383,22 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     // 게시글 상세 댓글 전송 버튼과 동일 스타일 (UIButton.applySendButtonStyle 공용)
     private func updateSendButtonState() {
-        let hasText = !(inputTextField.text ?? "").isEmpty
+        let hasContent = !(inputTextField.text ?? "").isEmpty || viewModel.selectedImage != nil
 
-        sendButton.applySendButtonStyle(hasText: hasText)
+        sendButton.applySendButtonStyle(hasText: hasContent && !viewModel.isSending)
+        sendButton.isEnabled = !viewModel.isSending
     }
 
     private func observeViewModel() {
-        viewModel.$messageItemList
+        Publishers.CombineLatest(viewModel.$messageItemList, viewModel.$pendingItem)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] messageItemList in
+            .sink { [weak self] _ in
                 guard let self = self else {
                     return
                 }
+                let messageItemList = self.viewModel.displayItemList
+
+                self.displayItemList = messageItemList
                 self.tableView.reloadData()
                 if !messageItemList.isEmpty, messageItemList.last?.key != self.renderedLastKey {
                     // 최초 로드/신규 메시지: 맨 아래로. 지난 메시지를 읽는 중이면 내가 보낸 메시지일 때만 내려간다
@@ -247,11 +420,61 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 if let self = self {
-                    for indexPath in self.tableView.indexPathsForVisibleRows ?? [] where self.viewModel.messageItemList.indices.contains(indexPath.row) {
+                    for indexPath in self.tableView.indexPathsForVisibleRows ?? [] where self.displayItemList.indices.contains(indexPath.row) {
                         if let cell = self.tableView.cellForRow(at: indexPath) {
                             self.updateUnreadCount(cell, row: indexPath.row)
                         }
                     }
+                }
+            }
+            .store(in: &cancellables)
+        viewModel.$localImages
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] images in
+                self?.imageSelectorView.images = images
+            }
+            .store(in: &cancellables)
+        viewModel.$selectedImage
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] image in
+                self?.imageSelectorView.selectedImage = image
+                self?.imageButton.tintColor = image != nil ? .colorPrimary : .gray
+                self?.updateSendButtonState()
+            }
+            .store(in: &cancellables)
+        viewModel.$isSending
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateSendButtonState()
+            }
+            .store(in: &cancellables)
+        viewModel.$selectedFile
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] file in
+                if let file = file {
+                    self?.showSendFileAlert(file)
+                }
+            }
+            .store(in: &cancellables)
+        viewModel.$inputSelector
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] inputSelector in
+                self?.emojiSelectorView.isHidden = inputSelector != .emoji
+                self?.imageSelectorView.isHidden = inputSelector != .image
+                if inputSelector != .none {
+                    self?.view.endEditing(true)
+                }
+                self?.updateBottomInset(duration: 0.25, options: .curveEaseInOut)
+            }
+            .store(in: &cancellables)
+        viewModel.failedText
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] text in
+                // 그사이 새로 쓴 글이 있으면 그대로 둔다
+                if let self = self, (self.inputTextField.text ?? "").isEmpty {
+                    self.inputTextField.text = text
+                    self.updateSendButtonState()
                 }
             }
             .store(in: &cancellables)
@@ -289,21 +512,28 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         guard let userInfo = notification.userInfo, let endFrame = (userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else {
             return
         }
-        var keyboardHeight = view.bounds.height - endFrame.origin.y
-
-        if keyboardHeight > 0 {
-            keyboardHeight -= view.safeAreaInsets.bottom
-        }
-        // 위로 스크롤해 과거 메시지를 읽는 중이면 위치를 유지하고, 맨 아래 근처일 때만 최신 메시지를 따라간다
-        let wasNearBottom = tableView.contentOffset.y >= tableView.contentSize.height - tableView.bounds.height - 100
         let duration = userInfo[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
         let curve = userInfo[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? UInt(UIView.AnimationCurve.easeInOut.rawValue)
 
-        toolbarBottomConstraint?.constant = -(keyboardHeight)
-        UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curve << 16)) {
+        keyboardHeight = max(0, view.bounds.height - endFrame.origin.y - view.safeAreaInsets.bottom)
+        // 외장 키보드를 쓰면 도구 막대만 떠서 높이가 아주 작다
+        if keyboardHeight > 150 {
+            selectorHeight = keyboardHeight
+        }
+        updateBottomInset(duration: duration, options: UIView.AnimationOptions(rawValue: curve << 16))
+    }
+
+    // 입력창을 키보드나 선택 칸 바로 위에 둔다
+    private func updateBottomInset(duration: TimeInterval, options: UIView.AnimationOptions) {
+        let bottomInset = keyboardHeight > 0 ? keyboardHeight : viewModel.inputSelector != .none ? selectorHeight : 0
+        // 위로 스크롤해 과거 메시지를 읽는 중이면 위치를 유지하고, 맨 아래 근처일 때만 최신 메시지를 따라간다
+        let wasNearBottom = tableView.contentOffset.y >= tableView.contentSize.height - tableView.bounds.height - 100
+
+        toolbarBottomConstraint?.constant = -bottomInset
+        UIView.animate(withDuration: duration, delay: 0, options: options.union(.beginFromCurrentState)) {
             self.view.layoutIfNeeded()
-            if keyboardHeight > 0, wasNearBottom, !self.viewModel.messageItemList.isEmpty {
-                self.tableView.scrollToRow(at: IndexPath(row: self.viewModel.messageItemList.count - 1, section: 0), at: .bottom, animated: false)
+            if bottomInset > 0, wasNearBottom, !self.displayItemList.isEmpty {
+                self.tableView.scrollToRow(at: IndexPath(row: self.displayItemList.count - 1, section: 0), at: .bottom, animated: false)
             }
         }
     }
@@ -346,10 +576,18 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     @objc func tapGestureHandler() {
         view.endEditing(true)
+        viewModel.hideSelector()
+    }
+
+    // 선택 칸을 누를 때는 키보드 내리기 제스처가 선택을 가로채지 않게 한다
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return ![emojiSelectorView, imageSelectorView].contains { touch.view?.isDescendant(of: $0) == true }
     }
 
     @IBAction func actionSend(_ sender: UIButton) {
-        guard let text = inputTextField.text, !text.isEmpty else {
+        let text = inputTextField.text ?? ""
+
+        guard !viewModel.isSending, !text.isEmpty || viewModel.selectedImage != nil else {
             return
         }
         // 보낸 메시지는 실시간 구독(childAdded)으로 목록에 반영된다
@@ -360,21 +598,21 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     // 상단 근처 도달 시 이전 메시지 페이지 로드 (Android ChatActivity onScroll 대응)
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        if scrollView.contentOffset.y < 50, !viewModel.isLoading, viewModel.hasRequestMore, !viewModel.messageItemList.isEmpty {
+        if scrollView.contentOffset.y < 50, !viewModel.isLoading, viewModel.hasRequestMore, !displayItemList.isEmpty {
             viewModel.fetchMessageList()
         }
         updateJumpToBottomButton()
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return viewModel.messageItemList.count
+        return displayItemList.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         guard let cell = tableView.dequeueReusableCell(withIdentifier: "messageCell", for: indexPath) as? ChatMessageTableViewCell else {
             fatalError()
         }
-        let entries = viewModel.messageItemList
+        let entries = displayItemList
         let messageItem = entries[indexPath.row].value
         let isMine = messageItem.from == PreferenceManager.shared.user?.uid
         // Android 규칙: 같은 발신자의 연속 메시지는 이름/아바타 생략 + 상단 여백 축소
@@ -384,6 +622,17 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         let isContinuation = !showsDate && previousItem?.from == messageItem.from
 
         cell.configure(item: messageItem, isMine: isMine, isContinuation: isContinuation, showsDate: showsDate)
+        cell.onImageClick = { [weak self] in
+            // 아직 올리지 못한 이미지는 크게 볼 수 없다
+            if let imageUrl = messageItem.image {
+                self?.showPicture(imageUrl: imageUrl)
+            }
+        }
+        cell.onFileClick = { [weak self] in
+            if messageItem.fileUrl != nil {
+                self?.showOpenFileAlert(messageItem)
+            }
+        }
         return cell
     }
 }
@@ -399,6 +648,25 @@ class ChatMessageTableViewCell: UITableViewCell {
     private let avatarImageView = UIImageView()
 
     private let nameLabel = UILabel()
+
+    // 이미지, 파일, 말풍선을 위아래로 쌓는다. 없는 쪽은 숨기면 자리도 사라진다
+    private let contentStackView = UIStackView()
+
+    private let messageImageView = UIImageView()
+
+    private let sendingView = UIView()
+
+    private let sendingIndicatorView = UIActivityIndicatorView(style: .medium)
+
+    private let fileView = UIView()
+
+    private let fileNameLabel = UILabel()
+
+    private let fileSizeLabel = UILabel()
+
+    var onImageClick: (() -> Void)?
+
+    var onFileClick: (() -> Void)?
 
     private let bubbleView = UIView()
 
@@ -462,6 +730,20 @@ class ChatMessageTableViewCell: UITableViewCell {
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         messageLabel.font = .systemFont(ofSize: 16)
         messageLabel.numberOfLines = 0
+        contentStackView.translatesAutoresizingMaskIntoConstraints = false
+        contentStackView.axis = .vertical
+        contentStackView.spacing = 4
+        messageImageView.translatesAutoresizingMaskIntoConstraints = false
+        messageImageView.contentMode = .scaleAspectFill
+        messageImageView.clipsToBounds = true
+        messageImageView.backgroundColor = UIColor.gray.withAlphaComponent(0.25)
+        messageImageView.layer.cornerRadius = 10
+        messageImageView.isUserInteractionEnabled = true
+        messageImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(imageClick)))
+        sendingView.translatesAutoresizingMaskIntoConstraints = false
+        sendingView.backgroundColor = UIColor(white: 0, alpha: 0.28)
+        sendingIndicatorView.translatesAutoresizingMaskIntoConstraints = false
+        sendingIndicatorView.color = .white
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
         timeLabel.font = .systemFont(ofSize: 10)
         timeLabel.textColor = .gray
@@ -478,11 +760,31 @@ class ChatMessageTableViewCell: UITableViewCell {
         dateChipView.addSubview(dateLabel)
         contentView.addSubview(avatarImageView)
         contentView.addSubview(nameLabel)
-        contentView.addSubview(bubbleView)
+        contentView.addSubview(contentStackView)
+        contentStackView.addArrangedSubview(messageImageView)
+        contentStackView.addArrangedSubview(fileView)
+        contentStackView.addArrangedSubview(bubbleView)
+        setupFileView()
+        messageImageView.addSubview(sendingView)
+        sendingView.addSubview(sendingIndicatorView)
         contentView.addSubview(timeLabel)
         contentView.addSubview(unreadCountLabel)
         bubbleView.addSubview(messageLabel)
         topPaddingConstraint = nameLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10)
+        // 이미지나 말풍선을 숨길 때 스택 뷰가 거는 높이 0과 부딪치지 않도록 우선순위를 조금 낮춘다
+        let messageLabelBottomConstraint = messageLabel.bottomAnchor.constraint(equalTo: bubbleView.bottomAnchor, constant: -9)
+        let imageSizeConstraints = [
+            messageImageView.widthAnchor.constraint(equalToConstant: 220),
+            messageImageView.heightAnchor.constraint(equalToConstant: 220)
+        ]
+
+        imageSizeConstraints.forEach { $0.priority = UILayoutPriority(999) }
+        messageLabelBottomConstraint.priority = UILayoutPriority(999)
+        // 스택 뷰의 너비를 내용에 딱 맞춘다
+        let contentWidthConstraint = contentStackView.widthAnchor.constraint(equalToConstant: 0)
+
+        contentWidthConstraint.priority = UILayoutPriority(1)
+        NSLayoutConstraint.activate(imageSizeConstraints + [contentWidthConstraint])
         NSLayoutConstraint.activate([
             topPaddingConstraint,
             dateChipView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
@@ -496,27 +798,77 @@ class ChatMessageTableViewCell: UITableViewCell {
             avatarImageView.widthAnchor.constraint(equalToConstant: 41),
             avatarImageView.heightAnchor.constraint(equalToConstant: 41),
             nameLabel.leadingAnchor.constraint(equalTo: avatarImageView.trailingAnchor, constant: 8),
-            bubbleView.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 2),
+            contentStackView.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 2),
             bubbleView.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor, multiplier: 0.65),
-            bubbleView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -5),
+            contentStackView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -5),
+            sendingView.topAnchor.constraint(equalTo: messageImageView.topAnchor),
+            sendingView.leadingAnchor.constraint(equalTo: messageImageView.leadingAnchor),
+            sendingView.trailingAnchor.constraint(equalTo: messageImageView.trailingAnchor),
+            sendingView.bottomAnchor.constraint(equalTo: messageImageView.bottomAnchor),
+            sendingIndicatorView.centerXAnchor.constraint(equalTo: sendingView.centerXAnchor),
+            sendingIndicatorView.centerYAnchor.constraint(equalTo: sendingView.centerYAnchor),
             messageLabel.topAnchor.constraint(equalTo: bubbleView.topAnchor, constant: 9),
             messageLabel.leadingAnchor.constraint(equalTo: bubbleView.leadingAnchor, constant: 9),
             messageLabel.trailingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: -9),
-            messageLabel.bottomAnchor.constraint(equalTo: bubbleView.bottomAnchor, constant: -9),
-            timeLabel.bottomAnchor.constraint(equalTo: bubbleView.bottomAnchor),
+            messageLabelBottomConstraint,
+            timeLabel.bottomAnchor.constraint(equalTo: contentStackView.bottomAnchor),
             unreadCountLabel.bottomAnchor.constraint(equalTo: timeLabel.topAnchor)
         ])
         leftConstraints = [
-            bubbleView.leadingAnchor.constraint(equalTo: avatarImageView.trailingAnchor, constant: 8),
-            timeLabel.leadingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: 4),
+            contentStackView.leadingAnchor.constraint(equalTo: avatarImageView.trailingAnchor, constant: 8),
+            timeLabel.leadingAnchor.constraint(equalTo: contentStackView.trailingAnchor, constant: 4),
             unreadCountLabel.leadingAnchor.constraint(equalTo: timeLabel.leadingAnchor)
         ]
         rightConstraints = [
-            bubbleView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -5),
-            timeLabel.trailingAnchor.constraint(equalTo: bubbleView.leadingAnchor, constant: -4),
+            contentStackView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -5),
+            timeLabel.trailingAnchor.constraint(equalTo: contentStackView.leadingAnchor, constant: -4),
             unreadCountLabel.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor)
         ]
         NSLayoutConstraint.activate(leftConstraints)
+    }
+
+    private func setupFileView() {
+        let iconImageView = UIImageView(image: UIImage(systemName: "doc.fill"))
+        let labelStackView = UIStackView(arrangedSubviews: [fileNameLabel, fileSizeLabel])
+        let fileStackView = UIStackView(arrangedSubviews: [iconImageView, labelStackView])
+
+        fileView.backgroundColor = .white
+        fileView.layer.cornerRadius = 8
+        fileView.layer.borderWidth = 1
+        fileView.layer.borderColor = UIColor(white: 224/255, alpha: 1).cgColor
+        fileView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(fileClick)))
+        iconImageView.contentMode = .scaleAspectFit
+        iconImageView.tintColor = .gray
+        fileNameLabel.font = .systemFont(ofSize: 14)
+        fileNameLabel.textColor = .bubbleOtherText
+        fileNameLabel.lineBreakMode = .byTruncatingMiddle
+        fileSizeLabel.font = .systemFont(ofSize: 11)
+        fileSizeLabel.textColor = .chatSenderName
+        labelStackView.axis = .vertical
+        fileStackView.translatesAutoresizingMaskIntoConstraints = false
+        fileStackView.alignment = .center
+        fileStackView.spacing = 8
+        fileView.addSubview(fileStackView)
+        let bottomConstraint = fileStackView.bottomAnchor.constraint(equalTo: fileView.bottomAnchor, constant: -10)
+
+        bottomConstraint.priority = UILayoutPriority(999)
+        NSLayoutConstraint.activate([
+            iconImageView.widthAnchor.constraint(equalToConstant: 26),
+            iconImageView.heightAnchor.constraint(equalToConstant: 26),
+            fileNameLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 160),
+            fileStackView.topAnchor.constraint(equalTo: fileView.topAnchor, constant: 10),
+            fileStackView.leadingAnchor.constraint(equalTo: fileView.leadingAnchor, constant: 10),
+            fileStackView.trailingAnchor.constraint(equalTo: fileView.trailingAnchor, constant: -12),
+            bottomConstraint
+        ])
+    }
+
+    @objc private func fileClick() {
+        onFileClick?()
+    }
+
+    @objc private func imageClick() {
+        onImageClick?()
     }
 
     // 안 읽은 사람 수. 모두 읽었으면 비운다
@@ -525,8 +877,30 @@ class ChatMessageTableViewCell: UITableViewCell {
     }
 
     func configure(item: MessageItem, isMine: Bool, isContinuation: Bool, showsDate: Bool) {
-        messageLabel.text = item.message
-        timeLabel.text = item.timestamp > 0 ? Self.timeFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(item.timestamp) / 1000)) : nil
+        messageLabel.text = item.displayMessage
+        bubbleView.isHidden = !item.isBubbleVisible
+        fileView.isHidden = !item.isFile
+        fileView.alpha = item.isSending ? 0.75 : item.isFailed ? 0.45 : 1
+        fileNameLabel.text = item.fileName
+        fileSizeLabel.text = item.fileSizeText
+        bubbleView.alpha = item.isSending ? 0.75 : item.isFailed ? 0.45 : 1
+        messageImageView.isHidden = !item.isImage
+        messageImageView.loadImage(item.image, placeholder: item.localImage)
+        sendingView.isHidden = !item.isSending
+        if item.isSending {
+            sendingIndicatorView.startAnimating()
+        } else {
+            sendingIndicatorView.stopAnimating()
+        }
+        contentStackView.alignment = isMine ? .trailing : .leading
+        if item.isSending {
+            timeLabel.text = item.isFile ? "파일 전송중..." : "이미지 전송중..."
+        } else if item.isFailed {
+            timeLabel.text = "전송 실패"
+        } else {
+            timeLabel.text = item.timestamp > 0 ? Self.timeFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(item.timestamp) / 1000)) : nil
+        }
+        timeLabel.textColor = item.isFailed ? .chatSendFailed : .gray
         dateChipView.isHidden = !showsDate
         dateLabel.text = showsDate ? Self.dateFormatter.string(from: item.date) : nil
         topPaddingConstraint.constant = (isContinuation ? 0 : 10) + (showsDate ? Self.dateChipAreaHeight : 0)

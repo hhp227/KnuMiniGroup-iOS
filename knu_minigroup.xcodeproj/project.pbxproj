@@ -164,6 +164,13 @@
 		D2E3F4A5B6C7000000000020 /* NativeAdCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C700000000001F /* NativeAdCollectionViewCell.swift */; };
 		D2E3F4A5B6C7000000000023 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = D2E3F4A5B6C7000000000022 /* FirebaseFunctions */; };
 		D2E3F4A5B6C7000000000025 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = D2E3F4A5B6C7000000000024 /* GoogleMobileAds */; };
+		D2E3F4A5B6C7000000000032 /* ImageLocalDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000031 /* ImageLocalDataSource.swift */; };
+		D2E3F4A5B6C7000000000034 /* ImageRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000033 /* ImageRepository.swift */; };
+		D2E3F4A5B6C7000000000036 /* ImageSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000035 /* ImageSelectorView.swift */; };
+		D2E3F4A5B6C7000000000042 /* LocalFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000041 /* LocalFile.swift */; };
+		D2E3F4A5B6C7000000000044 /* FileLocalDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000043 /* FileLocalDataSource.swift */; };
+		D2E3F4A5B6C7000000000046 /* FileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000045 /* FileRepository.swift */; };
+		D2E3F4A5B6C7000000000048 /* EmojiSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000047 /* EmojiSelectorView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -321,6 +328,13 @@
 		F504FF6A06811814A45DD05E /* Resource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Resource.swift; sourceTree = "<group>"; };
 		F5783BD42BFC68A6BBEAF985 /* ArticleRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleRemoteDataSource.swift; sourceTree = "<group>"; };
 		FE8D7EE61EAB6991821EEE06 /* TimetableRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableRepository.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000031 /* ImageLocalDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageLocalDataSource.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000033 /* ImageRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageRepository.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000035 /* ImageSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSelectorView.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000041 /* LocalFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFile.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000043 /* FileLocalDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLocalDataSource.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000045 /* FileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRepository.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000047 /* EmojiSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSelectorView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -392,6 +406,8 @@
 				0A2F0979260CB95700BEF1C8 /* UITextViewExtension.swift */,
 				0AFA0415261E013F00651160 /* Extension.swift */,
 				AA10FB0000000000000000F6 /* Toast.swift */,
+				D2E3F4A5B6C7000000000035 /* ImageSelectorView.swift */,
+				D2E3F4A5B6C7000000000047 /* EmojiSelectorView.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -402,6 +418,7 @@
 				D1B040B7A673331AB4FF2C3C /* User.swift */,
 				5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */,
 				5AECCC7961F63825C00D4192 /* MessageItem.swift */,
+				D2E3F4A5B6C7000000000041 /* LocalFile.swift */,
 				8BEFA262F2A2F6FE1C21F8C3 /* MemberItem.swift */,
 				A9328F362B71713672EB21DD /* TimetableItem.swift */,
 				0A3169DA2628885E00737A51 /* GroupItem.swift */,
@@ -565,6 +582,8 @@
 				A0071A0000000000000000B1 /* AuthRepository.swift */,
 				BE7CEE2C55959BEA6805B8C5 /* ArticleRepository.swift */,
 				0BCE43E0DC5BD1223292D581 /* ChatRepository.swift */,
+				D2E3F4A5B6C7000000000033 /* ImageRepository.swift */,
+				D2E3F4A5B6C7000000000045 /* FileRepository.swift */,
 				F3AA95CB29C912A7913A7468 /* GroupRepository.swift */,
 				1AC636C8901E50D67DB40DAE /* ReplyRepository.swift */,
 				C1D2E3F4A5B60016002211AA /* NotificationRepository.swift */,
@@ -616,6 +635,8 @@
 			children = (
 				A0071A0000000000000000B5 /* AuthLocalDataSource.swift */,
 				EA821798C313BDC29F8CCE6A /* TimetableLocalDataSource.swift */,
+				D2E3F4A5B6C7000000000031 /* ImageLocalDataSource.swift */,
+				D2E3F4A5B6C7000000000043 /* FileLocalDataSource.swift */,
 			);
 			path = Local;
 			sourceTree = "<group>";
@@ -735,14 +756,19 @@
 				CAFAC2D3BFB0F95C1DDD31B5 /* HtmlUtil.swift in Sources */,
 				73F8245D25731CF6DA8917DD /* ImageLoader.swift in Sources */,
 				D2E3F4A5B6C700000000001E /* ImagePicker.swift in Sources */,
+				D2E3F4A5B6C7000000000036 /* ImageSelectorView.swift in Sources */,
+				D2E3F4A5B6C7000000000048 /* EmojiSelectorView.swift in Sources */,
 				0F589F6B8A160319FEA4411F /* UIViewToast.swift in Sources */,
 				E613BA58409D4B70AE2474D7 /* User.swift in Sources */,
 				997BFEEB54832DFD0A4AB850 /* YouTubeItem.swift in Sources */,
 				A3EA17BF1C425562BA7F294A /* MessageItem.swift in Sources */,
+				D2E3F4A5B6C7000000000042 /* LocalFile.swift in Sources */,
 				B5B8BB86327628161A972E4F /* MemberItem.swift in Sources */,
 				E6C2A993F75DC1093C1692BB /* TimetableItem.swift in Sources */,
 				98D4E658EA20DB8CE5BBC07A /* ArticleRepository.swift in Sources */,
 				8E6B558107D5E6638718BD32 /* ChatRepository.swift in Sources */,
+				D2E3F4A5B6C7000000000034 /* ImageRepository.swift in Sources */,
+				D2E3F4A5B6C7000000000046 /* FileRepository.swift in Sources */,
 				9E2ED77AB39C5E6D79BC2824 /* GroupRepository.swift in Sources */,
 				327F1AA6EF0A3D3A68F4B811 /* ReplyRepository.swift in Sources */,
 				09681A52AAE83D8B8DEBF78C /* UserRepository.swift in Sources */,
@@ -769,6 +795,8 @@
 				6427C04C0D1B30362A9AB7EC /* SeatRemoteDataSource.swift in Sources */,
 				CDD9BBF723EB7F62E4526326 /* TimetableRemoteDataSource.swift in Sources */,
 				222145442E07A10311C985C2 /* TimetableLocalDataSource.swift in Sources */,
+				D2E3F4A5B6C7000000000032 /* ImageLocalDataSource.swift in Sources */,
+				D2E3F4A5B6C7000000000044 /* FileLocalDataSource.swift in Sources */,
 				FFB1389FD34DB49AE59C2D92 /* LoginViewModel.swift in Sources */,
 				1FF9B6973EB90E5BC94DB3AA /* MainViewModel.swift in Sources */,
 				928B0B8BD0A53FD527E494EC /* FindGroupViewModel.swift in Sources */,

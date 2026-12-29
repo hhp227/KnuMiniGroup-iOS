@@ -23,6 +23,7 @@ extension UIColor {
     static let bubbleMineText   = UIColor(red: 10/255,  green: 35/255,  blue: 50/255,  alpha: 1) // #0A2332
     static let chatSenderName   = UIColor(white: 119/255, alpha: 1)                              // #777777
     static let chatInputText    = UIColor(white: 98/255,  alpha: 1)                              // #626262
+    static let chatSendFailed   = UIColor(red: 198/255, green: 40/255,  blue: 40/255,  alpha: 1) // #C62828
     static let sendActive       = UIColor(red: 159/255, green: 73/255,  blue: 209/255, alpha: 1) // #9F49D1
     static let buttonNormalBg   = UIColor(white: 250/255, alpha: 1)                              // #FAFAFA
     static let replyTimestamp   = UIColor(white: 136/255, alpha: 1)                              // #888888
