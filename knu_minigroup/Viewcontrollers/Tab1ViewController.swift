@@ -114,8 +114,22 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
         guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "articleCell", for: indexPath) as? ArticleCollectionViewCell else {
             fatalError()
         }
-        cell.bind(data[indexPath.row])
+        let articleItem = data[indexPath.row]
+
+        cell.bind(articleItem)
+        cell.onShareClick = { [weak self] sourceView in
+            self?.shareArticle(articleItem, sourceView: sourceView)
+        }
         return cell
+    }
+
+    private func shareArticle(_ articleItem: ArticleItem, sourceView: UIView) {
+        let activityViewController = UIActivityViewController(activityItems: [viewModel.shareText(for: articleItem)], applicationActivities: nil)
+
+        // iPad는 팝오버로 떠서 기준 뷰가 없으면 크래시한다
+        activityViewController.popoverPresentationController?.sourceView = sourceView
+        activityViewController.popoverPresentationController?.sourceRect = sourceView.bounds
+        present(activityViewController, animated: true)
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {

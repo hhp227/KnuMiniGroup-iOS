@@ -30,13 +30,15 @@ class ArticleCollectionViewCell: UICollectionViewCell {
 
     private let dividerView = UIView()
 
-    private let shareLabel = UILabel()
+    private let shareButton = UIButton(type: .system)
 
     private let replyLabel = UILabel()
 
     private let actionDividerView = UIView()
 
     private var articleItem: ArticleItem?
+
+    var onShareClick: ((UIView) -> Void)?
 
     // Android article_item 치수: 상하 패딩 20, 좌우 패딩 15, 아바타 45, 내용 최대 4줄
     private static let verticalPadding: CGFloat = 20
@@ -96,16 +98,21 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         playImageView.layer.shadowOpacity = 0.4
         dividerView.backgroundColor = .systemGray4
         actionDividerView.backgroundColor = .systemGray4
-        // Android ll_like/ll_reply: 하단 액션 바 — 터치는 셀 선택으로 흘려보낸다
-        shareLabel.text = "공유하기"
-        shareLabel.font = .systemFont(ofSize: 14)
-        shareLabel.textAlignment = .center
+        // Android ll_share/ll_reply: 하단 액션 바 — 댓글 쪽 터치는 셀 선택으로 흘려보낸다
+        shareButton.setTitle("공유하기", for: .normal)
+        shareButton.setTitleColor(.label, for: .normal)
+        shareButton.titleLabel?.font = .systemFont(ofSize: 14)
+        shareButton.addTarget(self, action: #selector(shareButtonTapped), for: .touchUpInside)
         replyLabel.font = .systemFont(ofSize: 14)
         replyLabel.textAlignment = .center
         contentView.addSubview(cardContainerView)
-        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, dividerView, shareLabel, replyLabel, actionDividerView].forEach {
+        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, dividerView, shareButton, replyLabel, actionDividerView].forEach {
             cardContainerView.addSubview($0)
         }
+    }
+
+    @objc private func shareButtonTapped() {
+        onShareClick?(shareButton)
     }
 
     func bind(_ item: ArticleItem) {
@@ -163,7 +170,7 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         y += Self.verticalPadding
         dividerView.frame = CGRect(x: 0, y: y, width: width, height: 0.5)
         y += 0.5
-        shareLabel.frame = CGRect(x: 0, y: y, width: width / 2, height: Self.actionBarHeight)
+        shareButton.frame = CGRect(x: 0, y: y, width: width / 2, height: Self.actionBarHeight)
         actionDividerView.frame = CGRect(x: width / 2, y: y, width: 0.5, height: Self.actionBarHeight)
         replyLabel.frame = CGRect(x: width / 2, y: y, width: width / 2, height: Self.actionBarHeight)
         // 마지막 셀의 하단 여백(safe area) 패딩과 무관하게 카드는 콘텐츠 끝까지만
