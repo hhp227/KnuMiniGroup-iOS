@@ -69,8 +69,8 @@ class MainCollectionViewCell: UICollectionViewCell {
     func bind(_ groupItem: GroupItem) {
         setupViews()
         nameLabel.text = groupItem.name
-        memberCountLabel.text = "멤버 \(groupItem.memberCount)명"
-        memberCountLabel.isHidden = groupItem.memberCount <= 0
+        memberCountLabel.text = "멤버 \(groupItem.approvedMemberCount)명"
+        memberCountLabel.isHidden = groupItem.approvedMemberCount <= 0
         groupImageView.loadImage(groupItem.image, emptyImage: UIImage(named: "knu_minigroup"))
     }
 }

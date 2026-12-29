@@ -44,17 +44,11 @@ class RequestViewController: UIViewController, UITableViewDelegate, UITableViewD
 
     private func observeViewModel() {
         viewModel.$groupItemList
+            .combineLatest(viewModel.$isLoading)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] groupItemList in
-                self?.tableView.backgroundView = groupItemList.isEmpty ? {
-                    let label = UILabel()
-
-                    label.text = "가입 신청중인 그룹이 없습니다."
-                    label.font = .systemFont(ofSize: 15)
-                    label.textColor = .gray
-                    label.textAlignment = .center
-                    return label
-                }() : nil
+            .sink { [weak self] groupItemList, isLoading in
+                self?.tableView.backgroundView = groupItemList.isEmpty ? self?.makeBackgroundView(isLoading: isLoading) : nil
+                self?.tableView.separatorStyle = groupItemList.isEmpty ? .none : .singleLine
                 self?.tableView.reloadData()
             }
             .store(in: &cancellables)
@@ -66,6 +60,26 @@ class RequestViewController: UIViewController, UITableViewDelegate, UITableViewD
                 }
             }
             .store(in: &cancellables)
+    }
+
+    // 불러오는 동안에는 인디케이터를, 다 읽었는데 비어 있으면 안내를 보여준다
+    private func makeBackgroundView(isLoading: Bool) -> UIView {
+        if isLoading {
+            let indicatorView = UIActivityIndicatorView(style: .medium)
+
+            indicatorView.startAnimating()
+            return indicatorView
+        } else {
+            let label = UILabel()
+            let text = NSMutableAttributedString(string: "📭\n", attributes: [.font: UIFont.systemFont(ofSize: 48)])
+
+            text.append(NSAttributedString(string: "가입신청중인 그룹이 없어요\n", attributes: [.font: UIFont.boldSystemFont(ofSize: 18), .foregroundColor: UIColor.label]))
+            text.append(NSAttributedString(string: "그룹찾기에서 가입을 신청하면\n승인될 때까지 여기에서 볼 수 있어요", attributes: [.font: UIFont.systemFont(ofSize: 14), .foregroundColor: UIColor.secondaryLabel]))
+            label.attributedText = text
+            label.numberOfLines = 0
+            label.textAlignment = .center
+            return label
+        }
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {

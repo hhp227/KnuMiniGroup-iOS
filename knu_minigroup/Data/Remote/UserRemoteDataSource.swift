@@ -81,6 +81,16 @@ class UserRemoteDataSource {
         })
     }
 
+    /// Users/{uid}에 등록된 이름. 등록된 이름이 없으면 nil을 넘긴다. (Android getUserName 대응)
+    func getUserName(uid: String, callback: @escaping Callback<String?>) {
+        callback(.loading)
+        Database.database().reference(withPath: "Users").child(uid).child("name").observeSingleEvent(of: .value, with: { dataSnapshot in
+            callback(.success(dataSnapshot.value as? String))
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
+
     private static func formatDate(_ timestamp: Int64) -> String {
         let dateFormatter = DateFormatter()
 
