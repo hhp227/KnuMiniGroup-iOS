@@ -24,7 +24,7 @@ struct ReplyItem {
     var reply: String?
 
     var date: String {
-        return DateUtil.getPeriodTime(timestamp)
+        return timestamp > 0 ? DateUtil.getDateString(timestamp) : ""
     }
 
     init() {
