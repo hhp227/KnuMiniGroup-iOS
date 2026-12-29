@@ -46,6 +46,7 @@
 		0A2F097A260CB95700BEF1C8 /* UITextViewExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2F0979260CB95700BEF1C8 /* UITextViewExtension.swift */; };
 		0A3169D72628805E00737A51 /* GroupTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3169D62628805E00737A51 /* GroupTableViewCell.swift */; };
 		0A3169DB2628885E00737A51 /* GroupItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3169DA2628885E00737A51 /* GroupItem.swift */; };
+		A2DA33615ECBF2D26033EAFA /* SeatItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFBCE8B7A5698B73313FA37 /* SeatItem.swift */; };
 		0A3169DE26288B6200737A51 /* ArticleItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3169DD26288B6200737A51 /* ArticleItem.swift */; };
 		0A414F152631D9460023B3D8 /* MemberCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A414F142631D9460023B3D8 /* MemberCollectionViewCell.swift */; };
 		0A5714B928E34666004FABC1 /* WriteItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A5714B828E34666004FABC1 /* WriteItem.swift */; };
@@ -70,6 +71,7 @@
 		0AFA0416261E013F00651160 /* Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AFA0415261E013F00651160 /* Extension.swift */; };
 		0F589F6B8A160319FEA4411F /* UIViewToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 985E695DEF77385EC48787F3 /* UIViewToast.swift */; };
 		1A31F0C54C3B8B460E15C06D /* ScheduleRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4607FABCD50956A0F2D16AAC /* ScheduleRepository.swift */; };
+		341AB965120E924C3804A0EF /* SeatRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCE00DD390A16BBD5C1867C /* SeatRepository.swift */; };
 		1FF9B6973EB90E5BC94DB3AA /* MainViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96CB64548F946B0E598FBD7B /* MainViewModel.swift */; };
 		222145442E07A10311C985C2 /* TimetableLocalDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA821798C313BDC29F8CCE6A /* TimetableLocalDataSource.swift */; };
 		A0071A0000000000000000B2 /* AuthRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0071A0000000000000000B1 /* AuthRepository.swift */; };
@@ -113,6 +115,7 @@
 		7D37E9C1690E3E275FD02D10 /* Resource.swift in Sources */ = {isa = PBXBuildFile; fileRef = F504FF6A06811814A45DD05E /* Resource.swift */; };
 		7E3632BA047B562EC3321438 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = AA10FB0000000000000000F2 /* FirebaseAuth */; };
 		7F10D7F595A56AA9DB688AEF /* ScheduleRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */; };
+		6427C04C0D1B30362A9AB7EC /* SeatRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A638FFD53436AF52EEF5063 /* SeatRemoteDataSource.swift */; };
 		7FB2101391CDF00C799D511F /* TimetableRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8D7EE61EAB6991821EEE06 /* TimetableRepository.swift */; };
 		83F4F1358C953B127FDBF15B /* DormMealViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A36F27ADB20AC0C45B76502 /* DormMealViewModel.swift */; };
 		89EBCAA232D85109763F7541 /* HttpClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D104D83CEA7BD93145AA7DD /* HttpClient.swift */; };
@@ -202,6 +205,7 @@
 		0A2F0979260CB95700BEF1C8 /* UITextViewExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITextViewExtension.swift; sourceTree = "<group>"; };
 		0A3169D62628805E00737A51 /* GroupTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupTableViewCell.swift; sourceTree = "<group>"; };
 		0A3169DA2628885E00737A51 /* GroupItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupItem.swift; sourceTree = "<group>"; };
+		CDFBCE8B7A5698B73313FA37 /* SeatItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatItem.swift; sourceTree = "<group>"; };
 		0A3169DD26288B6200737A51 /* ArticleItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleItem.swift; sourceTree = "<group>"; };
 		0A414F142631D9460023B3D8 /* MemberCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberCollectionViewCell.swift; sourceTree = "<group>"; };
 		0A5714B828E34666004FABC1 /* WriteItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WriteItem.swift; sourceTree = "<group>"; };
@@ -243,8 +247,10 @@
 		D2E3F4A5B6C700000000001D /* ImagePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
 		3A0DBAAF8C6C7B626ACEBBD6 /* GroupInfoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupInfoViewController.swift; sourceTree = "<group>"; };
 		3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleRemoteDataSource.swift; sourceTree = "<group>"; };
+		6A638FFD53436AF52EEF5063 /* SeatRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatRemoteDataSource.swift; sourceTree = "<group>"; };
 		44E2F1AF96D0479EF885B2E3 /* ChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewModel.swift; sourceTree = "<group>"; };
 		4607FABCD50956A0F2D16AAC /* ScheduleRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleRepository.swift; sourceTree = "<group>"; };
+		0BCE00DD390A16BBD5C1867C /* SeatRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatRepository.swift; sourceTree = "<group>"; };
 		4BC77881D9E1EFB61F01F104 /* ReplyRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyRemoteDataSource.swift; sourceTree = "<group>"; };
 		4C73F14770B3A966B215D3D7 /* StudentMealViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudentMealViewModel.swift; sourceTree = "<group>"; };
 		533F371BA494CFC68AD7EF81 /* SCShuttleScheduleViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCShuttleScheduleViewModel.swift; sourceTree = "<group>"; };
@@ -399,6 +405,7 @@
 				8BEFA262F2A2F6FE1C21F8C3 /* MemberItem.swift */,
 				A9328F362B71713672EB21DD /* TimetableItem.swift */,
 				0A3169DA2628885E00737A51 /* GroupItem.swift */,
+				CDFBCE8B7A5698B73313FA37 /* SeatItem.swift */,
 				0A3169DD26288B6200737A51 /* ArticleItem.swift */,
 				0AD204D0265D481F00D24E66 /* ReplyItem.swift */,
 				C1D2E3F4A5B60014002211AA /* NotificationItem.swift */,
@@ -567,6 +574,7 @@
 				D2E3F4A5B6C7000000000001 /* ProfileRepository.swift */,
 				8CF8F0FCE3543477C422A14C /* MealRepository.swift */,
 				4607FABCD50956A0F2D16AAC /* ScheduleRepository.swift */,
+				0BCE00DD390A16BBD5C1867C /* SeatRepository.swift */,
 				FE8D7EE61EAB6991821EEE06 /* TimetableRepository.swift */,
 				8527E3040B19459242F0FF04 /* Remote */,
 				CB5E143A431F875985C8D562 /* Local */,
@@ -589,6 +597,7 @@
 				D2E3F4A5B6C7000000000007 /* ProfileRemoteDataSource.swift */,
 				935471D27764826E7E40B857 /* MealRemoteDataSource.swift */,
 				3F2F86854EC322F9FDC5875C /* ScheduleRemoteDataSource.swift */,
+				6A638FFD53436AF52EEF5063 /* SeatRemoteDataSource.swift */,
 				1D8039C33308794418696B34 /* TimetableRemoteDataSource.swift */,
 			);
 			path = Remote;
@@ -742,6 +751,7 @@
 				D2E3F4A5B6C7000000000002 /* ProfileRepository.swift in Sources */,
 				F828F6365727FAF68D19CB00 /* MealRepository.swift in Sources */,
 				1A31F0C54C3B8B460E15C06D /* ScheduleRepository.swift in Sources */,
+				341AB965120E924C3804A0EF /* SeatRepository.swift in Sources */,
 				7FB2101391CDF00C799D511F /* TimetableRepository.swift in Sources */,
 				A096695EAD3BFA40C1E63FBE /* ArticleRemoteDataSource.swift in Sources */,
 				580B2BBCC3580930263689A6 /* ChatRemoteDataSource.swift in Sources */,
@@ -756,6 +766,7 @@
 				A0071A0000000000000000B6 /* AuthLocalDataSource.swift in Sources */,
 				F38982465EE593DBFC967C6B /* MealRemoteDataSource.swift in Sources */,
 				7F10D7F595A56AA9DB688AEF /* ScheduleRemoteDataSource.swift in Sources */,
+				6427C04C0D1B30362A9AB7EC /* SeatRemoteDataSource.swift in Sources */,
 				CDD9BBF723EB7F62E4526326 /* TimetableRemoteDataSource.swift in Sources */,
 				222145442E07A10311C985C2 /* TimetableLocalDataSource.swift in Sources */,
 				FFB1389FD34DB49AE59C2D92 /* LoginViewModel.swift in Sources */,
@@ -838,6 +849,7 @@
 				0A1D3824266928AD00835EB9 /* ChatViewController.swift in Sources */,
 				0A5D0F6B250E5F47008376EC /* DrawerViewController.swift in Sources */,
 				0A3169DB2628885E00737A51 /* GroupItem.swift in Sources */,
+				A2DA33615ECBF2D26033EAFA /* SeatItem.swift in Sources */,
 				0A218632257924D100ACD350 /* Tab2ViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

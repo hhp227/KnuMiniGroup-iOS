@@ -38,7 +38,7 @@ enum EndPoint {
     static let URL_KNU_DORM_MEAL = "http://dorm.knu.ac.kr/xml/food.php?get_mode={ID}"
     static let URL_KNU_MEAL = "http://coop.knu.ac.kr/pages/xml_menu.php?get_mode={ID}"
     static let URL_KNU_SC_DORM_MEAL = "http://dorm.knu.ac.kr/scdorm/_new_ver/"
-    static let URL_KNULIBRARY_SEAT = "http://seat.knu.ac.kr/smufu-api/pc/{ID}/rooms-at-seat"
+    static let URL_KNULIBRARY_SEAT = "http://seat.knu.ac.kr/smufu-api/usage-status/rooms-at-seat?branchGroupId={ID}"
 
     // 유튜브 검색 (Android YoutubeSearchViewModel과 같은 키)
     static let URL_YOUTUBE_API = "https://www.googleapis.com/youtube/v3/search"

@@ -373,21 +373,7 @@ class DrawerTabsViewController: UIViewController, UITableViewDataSource, UITable
 
 // MARK: - 도서관 좌석 (Android의 SeatFragment + Daegu/SangjuSeatFragment 대응)
 
-struct SeatItem {
-    let id: Int
-
-    let name: String
-
-    let activeTotal: Int
-
-    let occupied: Int
-
-    let available: Int
-
-    let disable: [String]?
-}
-
-// Android의 viewmodel.DaeguSeatViewModel/SangjuSeatViewModel 공통 구현 — 경북대 도서관 좌석 JSON
+// Android의 viewmodel.DaeguSeatViewModel/SangjuSeatViewModel 공통 구현
 class LibrarySeatViewModel {
     @Published private(set) var isLoading = false
 
@@ -397,37 +383,20 @@ class LibrarySeatViewModel {
 
     private let campusId: String
 
+    private let seatRepository = SeatRepository()
+
     init(campusId: String) {
         self.campusId = campusId
     }
 
     func fetchDataTask() {
-        let endPoint = EndPoint.URL_KNULIBRARY_SEAT.replacingOccurrences(of: "{ID}", with: campusId)
-
-        isLoading = true
-        HttpClient.request(endPoint) { [weak self] result in
+        seatRepository.getSeatList(campusId: campusId) { [weak self] result in
             switch result {
-            case .success(let response):
+            case .loading:
+                self?.isLoading = true
+            case .success(let seatItemList):
                 self?.isLoading = false
-                guard let data = response.data(using: .utf8),
-                      let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-                      let dataObject = json["data"] as? [String: Any],
-                      let list = dataObject["list"] as? [[String: Any]] else {
-                    self?.message = "좌석 정보를 불러올수 없습니다."
-                    return
-                }
-                self?.itemList = list.map { item in
-                    SeatItem(
-                        id: item["id"] as? Int ?? 0,
-                        name: item["name"] as? String ?? "",
-                        activeTotal: item["activeTotal"] as? Int ?? 0,
-                        occupied: item["occupied"] as? Int ?? 0,
-                        available: item["available"] as? Int ?? 0,
-                        disable: (item["disablePeriod"] as? [String: Any]).map {
-                            [$0["name"] as? String ?? "", $0["beginTime"] as? String ?? "", $0["endTime"] as? String ?? ""]
-                        }
-                    )
-                }
+                self?.itemList = seatItemList
             case .failure(let error):
                 self?.isLoading = false
                 self?.message = error.localizedDescription
@@ -488,7 +457,7 @@ class SeatViewController: DrawerTabsViewController {
         return viewModels[tabStrip.selectedIndex].itemList.count
     }
 
-    // Android seat_item: 열람실명 + (사용중 좌석 [사용/전체] 또는 이용 제한 시간)
+    // Android seat_item: 열람실명 + (사용중 좌석 또는 이용 불가) [사용/전체]
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = dequeueSubtitleCell()
         let item = viewModels[tabStrip.selectedIndex].itemList[indexPath.row]
@@ -498,11 +467,7 @@ class SeatViewController: DrawerTabsViewController {
         cell.textLabel?.text = item.name
         cell.detailTextLabel?.font = .systemFont(ofSize: 14)
         cell.detailTextLabel?.textColor = .secondaryLabel
-        if let disable = item.disable {
-            cell.detailTextLabel?.text = "\(disable[0]) \(disable[1]) ~ \(disable[2])"
-        } else {
-            cell.detailTextLabel?.text = "사용중 좌석 [\(item.occupied)/\(item.activeTotal)]"
-        }
+        cell.detailTextLabel?.text = "\(item.isActive ? "사용중 좌석" : "이용 불가") [\(item.occupied)/\(item.total)]"
         return cell
     }
 }
