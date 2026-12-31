@@ -42,10 +42,16 @@ class ChatListViewController: UIViewController, UITableViewDelegate, UITableView
         observeViewModel()
     }
 
-    // 채팅방에서 돌아왔을 때도 마지막 메시지가 갱신되도록 화면이 보일 때마다 읽는다
+    // 화면이 보이는 동안에는 새 메시지가 오면 목록이 바로 갱신된다
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         viewModel.fetchChatRoomList()
+        viewModel.observeChatRoomList()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        viewModel.removeChatRoomListObserver()
     }
 
     @objc private func openDrawer() {

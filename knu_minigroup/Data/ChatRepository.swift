@@ -14,6 +14,14 @@ class ChatRepository {
         chatRemoteDataSource.fetchChatRoomList(currentUserUid: currentUserUid, callback: callback)
     }
 
+    func observeChatRoomList(currentUserUid: String, onChange: @escaping () -> Void) {
+        chatRemoteDataSource.observeChatRoomList(currentUserUid: currentUserUid, onChange: onChange)
+    }
+
+    func removeChatRoomListObserver() {
+        chatRemoteDataSource.removeChatRoomListObserver()
+    }
+
     func fetchMessageList(currentUserUid: String, receiver: String, isGroupChat: Bool, cursor: String?, limit: Int, callback: @escaping Callback<[(key: String, value: MessageItem)]>) {
         chatRemoteDataSource.fetchMessageList(currentUserUid: currentUserUid, receiver: receiver, isGroupChat: isGroupChat, cursor: cursor, limit: limit, callback: callback)
     }
