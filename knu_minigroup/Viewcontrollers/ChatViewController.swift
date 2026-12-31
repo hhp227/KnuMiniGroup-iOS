@@ -138,7 +138,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         NSLayoutConstraint.activate([
             inputTextField.leadingAnchor.constraint(equalTo: toolbarView.leadingAnchor, constant: 10),
             inputTextField.centerYAnchor.constraint(equalTo: toolbarView.centerYAnchor),
-            inputTextField.trailingAnchor.constraint(equalTo: toolbarView.trailingAnchor, constant: -72)
+            inputTextField.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -5)
         ])
         updateSendButtonState()
         setupJumpToBottomButton()
@@ -166,6 +166,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         view.addSubview(actionBarView)
         actionBarView.addSubview(buttonStackView)
         actionBarView.addSubview(dividerView)
+        actionBarView.addTopDivider()
         NSLayoutConstraint.activate([
             actionBarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             actionBarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -381,11 +382,10 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         updateSendButtonState()
     }
 
-    // 게시글 상세 댓글 전송 버튼과 동일 스타일 (UIButton.applySendButtonStyle 공용)
     private func updateSendButtonState() {
         let hasContent = !(inputTextField.text ?? "").isEmpty || viewModel.selectedImage != nil
 
-        sendButton.applySendButtonStyle(hasText: hasContent && !viewModel.isSending)
+        sendButton.applyChatSendButtonStyle(isActive: hasContent && !viewModel.isSending)
         sendButton.isEnabled = !viewModel.isSending
     }
 

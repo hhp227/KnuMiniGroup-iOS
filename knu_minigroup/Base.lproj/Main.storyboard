@@ -266,10 +266,13 @@
                                 </cells>
                             </collectionView>
                             <view contentMode="scaleToFill" ambiguous="YES" translatesAutoresizingMaskIntoConstraints="NO" id="gE5-aO-DhR">
-                                <rect key="frame" x="0.0" y="810" width="414" height="52"/>
+                                <rect key="frame" x="0.0" y="813" width="414" height="49"/>
                                 <subviews>
-                                    <button opaque="NO" contentMode="scaleToFill" ambiguous="YES" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="q3h-AH-zEn">
-                                        <rect key="frame" x="365" y="11" width="36" height="30"/>
+                                    <button opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="1000" horizontalCompressionResistancePriority="1000" ambiguous="YES" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="q3h-AH-zEn">
+                                        <rect key="frame" x="364" y="5" width="45" height="39"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="39" id="sBh-Ch-t39"/>
+                                        </constraints>
                                         <state key="normal" title="전송"/>
                                         <connections>
                                             <action selector="actionSend:" destination="1NS-8g-1fy" eventType="touchUpInside" id="MOt-sb-KrT"/>
@@ -277,7 +280,7 @@
                                         </connections>
                                     </button>
                                     <textView hidden="YES" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" textAlignment="natural" translatesAutoresizingMaskIntoConstraints="NO" id="3Nz-WS-TEa" customClass="UITextViewExtension" customModule="knu_minigroup" customModuleProvider="target">
-                                        <rect key="frame" x="8" y="8" width="344" height="36"/>
+                                        <rect key="frame" x="5" y="5" width="354" height="39"/>
                                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                         <color key="textColor" systemColor="labelColor"/>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
@@ -289,6 +292,9 @@
                                             <userDefinedRuntimeAttribute type="number" keyPath="maxLength">
                                                 <integer key="value" value="200"/>
                                             </userDefinedRuntimeAttribute>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="minHeight">
+                                                <real key="value" value="39"/>
+                                            </userDefinedRuntimeAttribute>
                                             <userDefinedRuntimeAttribute type="number" keyPath="maxHeight">
                                                 <real key="value" value="100"/>
                                             </userDefinedRuntimeAttribute>
@@ -298,14 +304,14 @@
                                 </subviews>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <constraints>
-                                    <constraint firstAttribute="bottom" secondItem="q3h-AH-zEn" secondAttribute="bottom" constant="11" id="4HH-3e-1xK"/>
-                                    <constraint firstItem="q3h-AH-zEn" firstAttribute="top" relation="greaterThanOrEqual" secondItem="gE5-aO-DhR" secondAttribute="top" constant="11" id="Bop-DH-S02"/>
-                                    <constraint firstItem="3Nz-WS-TEa" firstAttribute="leading" secondItem="gE5-aO-DhR" secondAttribute="leading" constant="8" id="Des-E4-itl"/>
-                                    <constraint firstItem="q3h-AH-zEn" firstAttribute="leading" secondItem="3Nz-WS-TEa" secondAttribute="trailing" constant="13" id="EHm-Lr-2bd"/>
-                                    <constraint firstAttribute="bottom" secondItem="3Nz-WS-TEa" secondAttribute="bottom" constant="8" id="YnF-KG-y3f"/>
-                                    <constraint firstItem="3Nz-WS-TEa" firstAttribute="top" secondItem="gE5-aO-DhR" secondAttribute="top" constant="8" id="b6R-R1-EYx"/>
-                                    <constraint firstAttribute="trailing" secondItem="q3h-AH-zEn" secondAttribute="trailing" constant="13" id="fko-fX-FGK"/>
-                                    <constraint firstItem="q3h-AH-zEn" firstAttribute="leading" secondItem="3Nz-WS-TEa" secondAttribute="trailing" constant="13" id="vyA-PW-WNA"/>
+                                    <constraint firstAttribute="bottom" secondItem="q3h-AH-zEn" secondAttribute="bottom" constant="5" id="4HH-3e-1xK"/>
+                                    <constraint firstItem="q3h-AH-zEn" firstAttribute="top" secondItem="gE5-aO-DhR" secondAttribute="top" constant="5" id="Bop-DH-S02"/>
+                                    <constraint firstItem="3Nz-WS-TEa" firstAttribute="leading" secondItem="gE5-aO-DhR" secondAttribute="leading" constant="5" id="Des-E4-itl"/>
+                                    <constraint firstItem="q3h-AH-zEn" firstAttribute="leading" secondItem="3Nz-WS-TEa" secondAttribute="trailing" constant="5" id="EHm-Lr-2bd"/>
+                                    <constraint firstAttribute="bottom" secondItem="3Nz-WS-TEa" secondAttribute="bottom" constant="5" id="YnF-KG-y3f"/>
+                                    <constraint firstItem="3Nz-WS-TEa" firstAttribute="top" secondItem="gE5-aO-DhR" secondAttribute="top" constant="5" id="b6R-R1-EYx"/>
+                                    <constraint firstAttribute="trailing" secondItem="q3h-AH-zEn" secondAttribute="trailing" constant="5" id="fko-fX-FGK"/>
+                                    <constraint firstItem="q3h-AH-zEn" firstAttribute="leading" secondItem="3Nz-WS-TEa" secondAttribute="trailing" constant="5" id="vyA-PW-WNA"/>
                                 </constraints>
                             </view>
                         </subviews>
@@ -602,17 +608,20 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <view contentMode="scaleToFill" ambiguous="YES" translatesAutoresizingMaskIntoConstraints="NO" id="QI2-7X-rab">
-                                <rect key="frame" x="0.0" y="810" width="414" height="52"/>
+                                <rect key="frame" x="0.0" y="813" width="414" height="49"/>
                                 <subviews>
-                                    <button opaque="NO" contentMode="scaleToFill" ambiguous="YES" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="aQZ-WO-cOb">
-                                        <rect key="frame" x="365" y="11" width="36" height="30"/>
+                                    <button opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="1000" horizontalCompressionResistancePriority="1000" ambiguous="YES" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="aQZ-WO-cOb">
+                                        <rect key="frame" x="364" y="5" width="45" height="39"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="39" id="sBh-Rp-l39"/>
+                                        </constraints>
                                         <state key="normal" title="전송"/>
                                         <connections>
                                             <action selector="actionSend:" destination="VP5-Ac-BOW" eventType="touchUpInside" id="LrB-sp-tdX"/>
                                         </connections>
                                     </button>
                                     <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" textAlignment="natural" translatesAutoresizingMaskIntoConstraints="NO" id="ISv-Uf-d1w" customClass="UITextViewExtension" customModule="knu_minigroup" customModuleProvider="target">
-                                        <rect key="frame" x="8" y="8" width="344" height="36"/>
+                                        <rect key="frame" x="5" y="5" width="354" height="39"/>
                                         <color key="backgroundColor" white="0.93333333333333335" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <color key="textColor" systemColor="labelColor"/>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
@@ -623,6 +632,9 @@
                                             </userDefinedRuntimeAttribute>
                                             <userDefinedRuntimeAttribute type="number" keyPath="maxLength">
                                                 <integer key="value" value="200"/>
+                                            </userDefinedRuntimeAttribute>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="minHeight">
+                                                <real key="value" value="39"/>
                                             </userDefinedRuntimeAttribute>
                                             <userDefinedRuntimeAttribute type="number" keyPath="maxHeight">
                                                 <real key="value" value="100"/>
@@ -636,18 +648,18 @@
                                 </subviews>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <constraints>
-                                    <constraint firstAttribute="trailing" secondItem="aQZ-WO-cOb" secondAttribute="trailing" constant="13" id="B8G-hJ-KJM"/>
-                                    <constraint firstItem="aQZ-WO-cOb" firstAttribute="top" relation="greaterThanOrEqual" secondItem="QI2-7X-rab" secondAttribute="top" constant="11" id="H5k-bO-bdu"/>
-                                    <constraint firstItem="ISv-Uf-d1w" firstAttribute="leading" secondItem="QI2-7X-rab" secondAttribute="leading" constant="8" id="JRu-Mm-7xE"/>
-                                    <constraint firstAttribute="bottom" secondItem="ISv-Uf-d1w" secondAttribute="bottom" constant="8" id="OPv-WY-OQn"/>
-                                    <constraint firstItem="ISv-Uf-d1w" firstAttribute="top" secondItem="QI2-7X-rab" secondAttribute="top" constant="8" id="coy-V2-0pE"/>
-                                    <constraint firstItem="aQZ-WO-cOb" firstAttribute="leading" secondItem="ISv-Uf-d1w" secondAttribute="trailing" constant="13" id="dQJ-lH-Gfc"/>
-                                    <constraint firstAttribute="bottom" secondItem="aQZ-WO-cOb" secondAttribute="bottom" constant="11" id="hLw-lt-ghv"/>
-                                    <constraint firstItem="aQZ-WO-cOb" firstAttribute="leading" secondItem="ISv-Uf-d1w" secondAttribute="trailing" constant="13" id="k6J-W7-bWm"/>
+                                    <constraint firstAttribute="trailing" secondItem="aQZ-WO-cOb" secondAttribute="trailing" constant="5" id="B8G-hJ-KJM"/>
+                                    <constraint firstItem="aQZ-WO-cOb" firstAttribute="top" relation="greaterThanOrEqual" secondItem="QI2-7X-rab" secondAttribute="top" constant="5" id="H5k-bO-bdu"/>
+                                    <constraint firstItem="ISv-Uf-d1w" firstAttribute="leading" secondItem="QI2-7X-rab" secondAttribute="leading" constant="5" id="JRu-Mm-7xE"/>
+                                    <constraint firstAttribute="bottom" secondItem="ISv-Uf-d1w" secondAttribute="bottom" constant="5" id="OPv-WY-OQn"/>
+                                    <constraint firstItem="ISv-Uf-d1w" firstAttribute="top" secondItem="QI2-7X-rab" secondAttribute="top" constant="5" id="coy-V2-0pE"/>
+                                    <constraint firstItem="aQZ-WO-cOb" firstAttribute="leading" secondItem="ISv-Uf-d1w" secondAttribute="trailing" constant="5" id="dQJ-lH-Gfc"/>
+                                    <constraint firstAttribute="bottom" secondItem="aQZ-WO-cOb" secondAttribute="bottom" constant="5" id="hLw-lt-ghv"/>
+                                    <constraint firstItem="aQZ-WO-cOb" firstAttribute="leading" secondItem="ISv-Uf-d1w" secondAttribute="trailing" constant="5" id="k6J-W7-bWm"/>
                                 </constraints>
                             </view>
                             <collectionView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" dataMode="prototypes" translatesAutoresizingMaskIntoConstraints="NO" id="e0H-Ad-lNg">
-                                <rect key="frame" x="0.0" y="88" width="414" height="722"/>
+                                <rect key="frame" x="0.0" y="88" width="414" height="725"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <collectionViewFlowLayout key="collectionViewLayout" minimumLineSpacing="10" minimumInteritemSpacing="10" id="AFK-rg-WuF">
                                     <size key="itemSize" width="414" height="128"/>

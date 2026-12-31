@@ -153,15 +153,15 @@ class ArticleViewController: UIViewController {
         navigationController?.pushViewController(writeViewController, animated: true)
     }
 
-    // 채팅 화면 전송 버튼과 동일 스타일 (UIButton.applySendButtonStyle 공용)
     private func setupSendButton() {
+        toolbarView.addTopDivider()
         updateSendButtonState()
     }
 
     private func updateSendButtonState() {
         let hasText = !(inputTextView.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
-        sendButton.applySendButtonStyle(hasText: hasText)
+        sendButton.applyReplySendButtonStyle(isActive: hasText)
     }
 
     // 댓글 수정 등 다른 화면으로 push 후 돌아와도 키보드 노티가 다시 구독되도록 appear/disappear 쌍으로 관리
