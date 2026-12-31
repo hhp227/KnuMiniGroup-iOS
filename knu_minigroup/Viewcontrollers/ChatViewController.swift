@@ -615,13 +615,15 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         let entries = displayItemList
         let messageItem = entries[indexPath.row].value
         let isMine = messageItem.from == PreferenceManager.shared.user?.uid
-        // Android 규칙: 같은 발신자의 연속 메시지는 이름/아바타 생략 + 상단 여백 축소
         let previousItem = indexPath.row > 0 ? entries[indexPath.row - 1].value : nil
-        // 그날의 첫 메시지 위에 날짜를 표시하고, 날짜가 바뀌면 이름/아바타를 다시 보여준다
+        let nextItem = indexPath.row + 1 < entries.count ? entries[indexPath.row + 1].value : nil
+        // 그날의 첫 메시지 위에 날짜를 표시한다
         let showsDate = previousItem.map { !Calendar.current.isDate($0.date, inSameDayAs: messageItem.date) } ?? true
-        let isContinuation = !showsDate && previousItem?.from == messageItem.from
+        // Android 규칙: 같은 사람이 같은 분에 보낸 메시지는 한 묶음이다. 이름/아바타는 첫 메시지에만, 시간은 마지막 메시지에만 보인다
+        let isContinuation = previousItem.map { $0.isSameGroup(as: messageItem) } ?? false
+        let showsTime = nextItem.map { !$0.isSameGroup(as: messageItem) } ?? true
 
-        cell.configure(item: messageItem, isMine: isMine, isContinuation: isContinuation, showsDate: showsDate)
+        cell.configure(item: messageItem, isMine: isMine, isContinuation: isContinuation, showsDate: showsDate, showsTime: showsTime)
         cell.onImageClick = { [weak self] in
             // 아직 올리지 못한 이미지는 크게 볼 수 없다
             if let imageUrl = messageItem.image {
@@ -640,6 +642,11 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 private extension MessageItem {
     var date: Date {
         return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
+    }
+
+    // 같은 사람이 같은 분(날짜 포함)에 보낸 메시지인지
+    func isSameGroup(as other: MessageItem) -> Bool {
+        return from == other.from && Calendar.current.isDate(date, equalTo: other.date, toGranularity: .minute)
     }
 }
 
@@ -876,7 +883,7 @@ class ChatMessageTableViewCell: UITableViewCell {
         unreadCountLabel.text = count > 0 ? String(count) : nil
     }
 
-    func configure(item: MessageItem, isMine: Bool, isContinuation: Bool, showsDate: Bool) {
+    func configure(item: MessageItem, isMine: Bool, isContinuation: Bool, showsDate: Bool, showsTime: Bool) {
         messageLabel.text = item.displayMessage
         bubbleView.isHidden = !item.isBubbleVisible
         fileView.isHidden = !item.isFile
@@ -898,7 +905,7 @@ class ChatMessageTableViewCell: UITableViewCell {
         } else if item.isFailed {
             timeLabel.text = "전송 실패"
         } else {
-            timeLabel.text = item.timestamp > 0 ? Self.timeFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(item.timestamp) / 1000)) : nil
+            timeLabel.text = showsTime && item.timestamp > 0 ? Self.timeFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(item.timestamp) / 1000)) : nil
         }
         timeLabel.textColor = item.isFailed ? .chatSendFailed : .gray
         dateChipView.isHidden = !showsDate
