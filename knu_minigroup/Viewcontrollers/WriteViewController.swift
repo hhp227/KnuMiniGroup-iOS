@@ -35,6 +35,9 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     // 수정 모드 프리필은 최초 표시 때 한 번만 — 이후 reload에서 사용자가 입력 중인 텍스트를 덮어쓰지 않도록
     private var hasBoundInitialText = false
 
+    // 첨부 이미지를 보느라 입력 셀이 화면 밖으로 밀려나도 전송할 때 글을 읽을 수 있도록 잡아 둔다
+    private var inputTextCell: WriteInputTextTableViewCell?
+
     private var viewModel: CreateArticleViewModel!
 
     private var cancellables = Set<AnyCancellable>()
@@ -102,7 +105,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     }
     
     @IBAction func actionSend(_ sender: UIBarButtonItem) {
-        if let textInputCell = tableView.cellForRow(at: IndexPath(row: 0, section: 0)) as? WriteInputTextTableViewCell {
+        if let textInputCell = inputTextCell {
             guard !textInputCell.inputTitleTextView.text.isEmpty else {
                 view.makeToast(message: "제목을 입력하세요.")
                 return
@@ -309,9 +312,12 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
             if !hasBoundInitialText {
                 hasBoundInitialText = true
 
-                inputTextCell.inputTitleTextView.text = title
-                inputTextCell.inputContentTextView.text = content
+                inputTextCell.setText(title: title, content: content)
+            } else if let previousCell = self.inputTextCell, previousCell !== inputTextCell {
+                // 재사용 셀이 새로 만들어졌으면 입력하던 글을 옮긴다
+                inputTextCell.setText(title: previousCell.inputTitleTextView.text, content: previousCell.inputContentTextView.text)
             }
+            self.inputTextCell = inputTextCell
             inputTextCell.heightDelegateFunc = { (cell, textView) -> Void in
                 let size = textView.bounds.size
                 let newSize = tableView.sizeThatFits(CGSize(width: size.width, height: CGFloat.greatestFiniteMagnitude))
