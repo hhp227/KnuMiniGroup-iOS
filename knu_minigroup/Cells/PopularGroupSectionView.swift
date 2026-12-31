@@ -70,8 +70,8 @@ class GroupCardPagerView: UIView {
 
     private static let spacing: CGFloat = 10
 
-    // Android PageTransformer가 카드를 당긴 뒤 화면 끝에 남는 여백 — 첫 카드의 왼쪽과 마지막 카드의 오른쪽 (120px - 90px)
-    private static let edgeInset: CGFloat = 10
+    // 첫 카드의 왼쪽과 마지막 카드의 오른쪽 여백 — 가입중인 그룹/새로운 소식 섹션의 좌우 여백(14)과 줄을 맞춘다
+    private static let edgeInset: CGFloat = 14
 
     // 가운데 카드의 왼쪽 여백 (120px - 75px)
     private static let middleInset: CGFloat = 15
