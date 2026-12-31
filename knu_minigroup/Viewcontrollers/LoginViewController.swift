@@ -20,11 +20,15 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
 
     private var isNavigated = false
 
+    // 자동 로그인을 확인하는 동안 로그인 화면이 보이지 않도록 덮는 스플래시. 앱을 켰을 때 한 번만 쓴다
+    private var splashView: UIView?
+
     override func viewDidLoad() {
         super.viewDidLoad()
         idTextField.delegate = self
         passwordTextField.delegate = self
 
+        showSplash()
         observeViewModel()
     }
 
@@ -38,6 +42,34 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
         super.viewDidAppear(animated)
         // 자동 로그인 (Android의 SplashActivity 대응) — SSO 없이 Firebase 세션 확인
         viewModel.loginSilently()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // 메인 화면으로 완전히 넘어간 뒤에 걷어야 로그인 화면이 비치지 않는다
+        splashView?.removeFromSuperview()
+        splashView = nil
+    }
+
+    // 시스템이 띄운 LaunchScreen과 같은 화면이라 이어져 보인다
+    private func showSplash() {
+        if let splashView = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view {
+            splashView.frame = view.bounds
+            splashView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.addSubview(splashView)
+            self.splashView = splashView
+        }
+    }
+
+    private func hideSplash() {
+        if let splashView = splashView {
+            self.splashView = nil
+            UIView.animate(withDuration: 0.25, animations: {
+                splashView.alpha = 0
+            }, completion: { _ in
+                splashView.removeFromSuperview()
+            })
+        }
     }
 
     @IBAction func loginClick(_ sender: UIButton) {
@@ -60,10 +92,18 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
         viewModel.$user
             .receive(on: DispatchQueue.main)
             .sink { [weak self] user in
-                guard user != nil else {
+                guard let self = self, user != nil else {
                     return
                 }
-                self?.navigateToMain(animated: true)
+                self.navigateToMain(animated: self.splashView == nil)
+            }
+            .store(in: &cancellables)
+        viewModel.$autoLoginFailed
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] autoLoginFailed in
+                if autoLoginFailed {
+                    self?.hideSplash()
+                }
             }
             .store(in: &cancellables)
         viewModel.$message
