@@ -21,6 +21,9 @@ class Tab1ViewModel {
 
     private(set) var hasRequestMore = true
 
+    // 다음에 도착하는 글로 목록을 이어 붙이지 않고 통째로 바꿀지. 새로고침이 실패해도 다시 성공할 때까지 유지한다
+    private var replacesList = false
+
     // 새로고침이 겹치면 늦게 도착한 이전 응답은 버린다
     private var requestId = 0
 
@@ -96,7 +99,8 @@ class Tab1ViewModel {
                 self.isLoading = true
             case .success(let articleItemList):
                 self.isLoading = false
-                self.articleItemList += articleItemList
+                self.articleItemList = self.replacesList ? articleItemList : self.articleItemList + articleItemList
+                self.replacesList = false
                 self.hasRequestMore = !self.articleRepository.isStopRequestMore
             case .failure(let error):
                 self.isLoading = false
@@ -105,11 +109,12 @@ class Tab1ViewModel {
         }
     }
 
+    // 화면이 비었다가 다시 차지 않도록 기존 목록은 새 목록이 도착할 때 한 번에 바꾼다
     func refresh() {
         hasRequestMore = true
+        replacesList = true
 
         articleRepository.setLastKey(nil)
-        articleItemList = []
         fetchNextPage()
         fetchJoinType()
     }

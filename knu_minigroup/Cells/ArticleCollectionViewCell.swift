@@ -26,19 +26,29 @@ class ArticleCollectionViewCell: UICollectionViewCell {
     private let articleImageView = UIImageView()
 
     // Android iv_video_preview 대응 — 유튜브 썸네일 가운데의 재생 표시
-    private let playImageView = UIImageView(image: UIImage(systemName: "play.circle.fill"))
+    private let playImageView = UIImageView(image: UIImage(named: "video_mark"))
 
     private let dividerView = UIView()
 
     private let shareButton = UIButton(type: .system)
 
-    private let replyLabel = UILabel()
+    private let replyButton = UIButton(type: .custom)
 
     private let actionDividerView = UIView()
 
     private var articleItem: ArticleItem?
 
     var onShareClick: ((UIView) -> Void)?
+
+    var onReplyClick: (() -> Void)?
+
+    // 이미지의 실제 비율을 알게 되어 카드 높이가 달라져야 할 때 불린다
+    var onHeightChange: (() -> Void)?
+
+    // 이미지 주소별 비율(높이 / 폭)
+    private static var imageRatios = [String: CGFloat]()
+
+    private static let defaultImageRatio: CGFloat = 9 / 16
 
     // Android article_item 치수: 상하 패딩 20, 좌우 패딩 15, 아바타 45, 내용 최대 4줄
     private static let verticalPadding: CGFloat = 20
@@ -51,7 +61,7 @@ class ArticleCollectionViewCell: UICollectionViewCell {
 
     private static let contentMaxLines = 4
 
-    private static let playIconSize: CGFloat = 56
+    private static let playIconSize: CGFloat = 100
 
     private static let actionBarHeight: CGFloat = 36
 
@@ -91,22 +101,18 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         articleImageView.clipsToBounds = true
         articleImageView.backgroundColor = .systemGray3
         playImageView.contentMode = .scaleAspectFit
-        playImageView.tintColor = .white
-        playImageView.layer.shadowColor = UIColor.black.cgColor
-        playImageView.layer.shadowOffset = .zero
-        playImageView.layer.shadowRadius = 4
-        playImageView.layer.shadowOpacity = 0.4
         dividerView.backgroundColor = .systemGray4
         actionDividerView.backgroundColor = .systemGray4
-        // Android ll_share/ll_reply: 하단 액션 바 — 댓글 쪽 터치는 셀 선택으로 흘려보낸다
+        // Android ll_share/ll_reply: 하단 액션 바
         shareButton.setTitle("공유하기", for: .normal)
-        shareButton.setTitleColor(.label, for: .normal)
+        shareButton.setTitleColor(.secondaryLabel, for: .normal)
         shareButton.titleLabel?.font = .systemFont(ofSize: 14)
         shareButton.addTarget(self, action: #selector(shareButtonTapped), for: .touchUpInside)
-        replyLabel.font = .systemFont(ofSize: 14)
-        replyLabel.textAlignment = .center
+        replyButton.setTitleColor(.secondaryLabel, for: .normal)
+        replyButton.titleLabel?.font = .systemFont(ofSize: 14)
+        replyButton.addTarget(self, action: #selector(replyButtonTapped), for: .touchUpInside)
         contentView.addSubview(cardContainerView)
-        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, dividerView, shareButton, replyLabel, actionDividerView].forEach {
+        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, dividerView, shareButton, replyButton, actionDividerView].forEach {
             cardContainerView.addSubview($0)
         }
     }
@@ -115,22 +121,41 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         onShareClick?(shareButton)
     }
 
+    @objc private func replyButtonTapped() {
+        onReplyClick?()
+    }
+
     func bind(_ item: ArticleItem) {
         setupViews()
         articleItem = item
         titleLabel.text = item.name != nil ? (item.title ?? "") + " - " + (item.name ?? "") : item.title
-        dateLabel.text = item.date
+        dateLabel.text = DateUtil.getDateString(item.timestamp)
         contentLabel.text = item.content
-        replyLabel.text = "댓글 \(item.replyCount ?? "0")"
+        let replyCount = item.replyCount.flatMap { Int($0) } ?? 0
+
+        replyButton.setTitle(replyCount > 0 ? "댓글 \(replyCount)" : "댓글", for: .normal)
         avatarImageView.loadImage(EndPoint.USER_IMAGE.replacingOccurrences(of: "{UID}", with: item.uid ?? ""), placeholder: UIImage(named: "user_image_view_circle"))
         if let imageUrl = item.thumbnail {
             articleImageView.isHidden = false
-            articleImageView.loadImage(imageUrl)
+            articleImageView.loadImage(imageUrl, onLoaded: { [weak self] image in
+                self?.updateImageRatio(image, for: imageUrl)
+            })
         } else {
             articleImageView.isHidden = true
         }
         playImageView.isHidden = item.youtube?.thumbnail == nil
         setNeedsLayout()
+    }
+
+    private func updateImageRatio(_ image: UIImage, for imageUrl: String) {
+        if Self.imageRatios[imageUrl] == nil, image.size.width > 0 {
+            Self.imageRatios[imageUrl] = image.size.height / image.size.width
+            setNeedsLayout()
+            // 캐시된 이미지는 셀을 만드는 도중에 바로 오므로, 목록 레이아웃은 그 뒤에 갱신한다
+            DispatchQueue.main.async { [weak self] in
+                self?.onHeightChange?()
+            }
+        }
     }
 
     // sizeForItemAt(height(for:width:))과 동일한 수치로 프레임을 계산한다
@@ -162,17 +187,19 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         }
         if !articleImageView.isHidden {
             y += 10
-            articleImageView.frame = CGRect(x: 0, y: y, width: width, height: Self.imageHeight(width: width))
+            let imageHeight = Self.imageHeight(url: articleItem?.thumbnail, width: width)
+
+            articleImageView.frame = CGRect(x: 0, y: y, width: width, height: imageHeight)
             playImageView.bounds = CGRect(x: 0, y: 0, width: Self.playIconSize, height: Self.playIconSize)
             playImageView.center = CGPoint(x: articleImageView.frame.midX, y: articleImageView.frame.midY)
-            y += Self.imageHeight(width: width)
+            y += imageHeight
         }
         y += Self.verticalPadding
         dividerView.frame = CGRect(x: 0, y: y, width: width, height: 0.5)
         y += 0.5
         shareButton.frame = CGRect(x: 0, y: y, width: width / 2, height: Self.actionBarHeight)
         actionDividerView.frame = CGRect(x: width / 2, y: y, width: 0.5, height: Self.actionBarHeight)
-        replyLabel.frame = CGRect(x: width / 2, y: y, width: width / 2, height: Self.actionBarHeight)
+        replyButton.frame = CGRect(x: width / 2, y: y, width: width / 2, height: Self.actionBarHeight)
         // 마지막 셀의 하단 여백(safe area) 패딩과 무관하게 카드는 콘텐츠 끝까지만
         cardContainerView.frame = CGRect(x: 0, y: 0, width: width, height: y + Self.actionBarHeight)
         layer.shadowPath = UIBezierPath(roundedRect: cardContainerView.frame, cornerRadius: cardContainerView.layer.cornerRadius).cgPath
@@ -190,8 +217,8 @@ class ArticleCollectionViewCell: UICollectionViewCell {
                 height += moreLineHeight
             }
         }
-        if item.thumbnail != nil {
-            height += 10 + imageHeight(width: width)
+        if let thumbnail = item.thumbnail {
+            height += 10 + imageHeight(url: thumbnail, width: width)
         }
         return height + verticalPadding + 0.5 + actionBarHeight
     }
@@ -208,8 +235,8 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         return ceil(contentFont.lineHeight)
     }
 
-    // Android는 adjustViewBounds로 원본 비율 — 로드 전 높이를 알 수 없어 16:9 고정 (상세 화면과 동일 방침)
-    private static func imageHeight(width: CGFloat) -> CGFloat {
-        return floor(width * 9 / 16)
+    // Android adjustViewBounds처럼 원본 비율로 보여준다. 불러오기 전에는 비율을 몰라 16:9로 둔다
+    private static func imageHeight(url: String?, width: CGFloat) -> CGFloat {
+        return floor(width * (url.flatMap { imageRatios[$0] } ?? defaultImageRatio))
     }
 }

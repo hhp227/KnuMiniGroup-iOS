@@ -313,11 +313,12 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if segue.identifier == "articleDetail" {
             if let tab1ViewController = pageMenuController?.controllerArray[0] as? Tab1ViewController,
-               let indexPath = sender as? IndexPath {
-                let entry = tab1ViewController.articleEntries[indexPath.row]
+               let request = sender as? ArticleDetailRequest {
+                let entry = tab1ViewController.articleEntries[request.indexPath.row]
                 let articleViewController = segue.destination as? ArticleViewController
 
                 articleViewController?.receiveItem(groupId: groupId, groupKey: groupKey, articleKey: entry.key, articleItem: entry.value)
+                articleViewController?.scrollsToBottom = request.scrollsToBottom
                 articleViewController?.onArticleChanged = { [weak self] in
                     self?.refreshFeedTab()
                 }
@@ -327,6 +328,9 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             writeViewController.groupKey = groupKey
             writeViewController.onArticleChanged = { [weak self] in
                 self?.refreshFeedTab()
+                // 새 글이 보이도록 맨 위로 올리고 헤더를 펼친다 (Android scrollToPosition(0) + appbarLayoutExpand)
+                (self?.pageMenuController?.controllerArray[0] as? Tab1ViewController)?.scrollToTop()
+                self?.expandHeader()
             }
         } else if let chatViewController = segue.destination as? ChatViewController {
             chatViewController.receiver = groupKey
@@ -460,6 +464,11 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // Android의 appbarLayoutCollapse 대응
     private func collapseHeader() {
         moveHeader(to: navBarOffset())
+    }
+
+    // Android의 appbarLayoutExpand 대응
+    private func expandHeader() {
+        moveHeader(to: headerHeight)
     }
 
     private func moveHeader(to target: CGFloat) {

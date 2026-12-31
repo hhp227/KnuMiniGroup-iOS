@@ -18,8 +18,9 @@ class ImageLoader {
     private init() {
     }
 
+    // onLoaded: 이미지를 얻으면(캐시 포함) 메인 스레드에서 불린다
     // placeholder: 로딩중·로딩 실패 시 보여줄 이미지, emptyImage: 등록된 이미지가 없을(URL이 빈) 때 보여줄 이미지
-    func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage?, emptyImage: UIImage? = nil) {
+    func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage?, emptyImage: UIImage? = nil, onLoaded: ((UIImage) -> Void)? = nil) {
         requestedUrls.setObject(urlString as NSString?, forKey: imageView)
         guard let urlString = urlString, !urlString.isEmpty else {
             imageView.image = emptyImage ?? placeholder
@@ -31,6 +32,7 @@ class ImageLoader {
         }
         if let cached = cache.object(forKey: urlString as NSString) {
             imageView.image = cached
+            onLoaded?(cached)
             return
         }
         URLSession.shared.dataTask(with: url) { [weak self, weak imageView] data, _, _ in
@@ -42,6 +44,7 @@ class ImageLoader {
                 if let imageView = imageView, self?.requestedUrls.object(forKey: imageView) == urlString as NSString {
                     imageView.image = image
                 }
+                onLoaded?(image)
             }
         }.resume()
     }
@@ -56,7 +59,7 @@ class ImageLoader {
 }
 
 extension UIImageView {
-    func loadImage(_ urlString: String?, placeholder: UIImage? = UIImage(named: "image_placeholder"), emptyImage: UIImage? = nil) {
-        ImageLoader.shared.load(urlString, into: self, placeholder: placeholder, emptyImage: emptyImage)
+    func loadImage(_ urlString: String?, placeholder: UIImage? = UIImage(named: "image_placeholder"), emptyImage: UIImage? = nil, onLoaded: ((UIImage) -> Void)? = nil) {
+        ImageLoader.shared.load(urlString, into: self, placeholder: placeholder, emptyImage: emptyImage, onLoaded: onLoaded)
     }
 }

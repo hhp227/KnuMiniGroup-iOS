@@ -39,6 +39,9 @@ class ArticleViewController: UIViewController {
     // 게시글 삭제/수정·댓글 수 변경 시 피드 갱신용 (Android의 ArticleActivity 결과 → refresh 대응)
     var onArticleChanged: (() -> Void)?
 
+    // 목록의 "댓글"로 들어왔을 때 맨 아래에서 시작한다 (Android isbottom)
+    var scrollsToBottom = false
+
     // 댓글 추가/삭제 후 성공 응답($replyItemList 갱신)이 오면 피드에 전파하기 위한 플래그
     private var hasReplyChanged = false
 
@@ -167,6 +170,28 @@ class ArticleViewController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        scrollToBottomIfNeeded()
+    }
+
+    // 레이아웃이 잡힐 시간을 둔다 (Android setListViewBottom과 같은 0.5초). 댓글이 늦게 도착하면 한 번 더 내려간다
+    private func scrollToBottomIfNeeded() {
+        if scrollsToBottom {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                if let self = self, self.scrollsToBottom {
+                    // 0번은 게시글 본문이라 항상 있고, 댓글은 그 뒤에 온다
+                    let lastItem = self.collectionView.numberOfItems(inSection: 0) - 1
+
+                    self.collectionView.scrollToItem(at: IndexPath(item: lastItem, section: 0), at: .bottom, animated: true)
+                    if lastItem > 0 {
+                        self.scrollsToBottom = false
+                    }
+                }
+            }
+        }
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         NotificationCenter.default.removeObserver(self)
@@ -224,6 +249,7 @@ class ArticleViewController: UIViewController {
                     self?.hasReplyChanged = false
                     self?.onArticleChanged?()
                 }
+                self?.scrollToBottomIfNeeded()
             }
             .store(in: &cancellables)
         viewModel.$isArticleRemoved
