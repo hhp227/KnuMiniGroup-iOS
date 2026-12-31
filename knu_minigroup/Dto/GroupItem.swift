@@ -40,6 +40,11 @@ struct GroupItem {
     // 멤버별 가입(승인 대기 중이면 신청) 시각
     var joinTimes: [String: Int64]?
 
+    // 화면에 보여줄 멤버수. memberCount에는 승인 대기(false)도 들어 있어 가입한 멤버(true)만 센다
+    var approvedMemberCount: Int {
+        members?.values.filter { $0 }.count ?? memberCount
+    }
+
     init() {
     }
 

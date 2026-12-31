@@ -23,7 +23,8 @@ class CreateArticleViewModel {
     // 수정 모드일 경우에만 값이 있음
     var articleKey: String?
 
-    var youTubeItem: YouTubeItem?
+    // 첨부한 유튜브 영상. 보낼 때 contents에서 꺼낸다
+    private var youTubeItem: YouTubeItem?
 
     private let articleRepository: ArticleRepository
 
@@ -49,11 +50,20 @@ class CreateArticleViewModel {
             message = "제목을 입력하세요."
             return
         }
-        guard !content.isEmpty || youTubeItem != nil else {
+        let hasVideo = contents.contains {
+            if case .VideoItem = $0 {
+                return true
+            } else {
+                return false
+            }
+        }
+
+        guard !content.isEmpty || hasVideo else {
             message = "내용을 입력하세요."
             return
         }
         isLoading = true
+        youTubeItem = nil
         uploadImages(contents, uploaded: []) { [weak self] imageList in
             self?.submit(title: title, content: content, imageList: imageList)
         }
@@ -66,6 +76,10 @@ class CreateArticleViewModel {
 
             if case let .RemoteImageItem(imageUrl) = item {
                 uploadImages(remaining, uploaded: uploaded + [imageUrl], completion: completion)
+            } else if case var .VideoItem(youTubeItem) = item {
+                youTubeItem.position = uploaded.count // 앞에서부터 처리하므로 지금까지 담긴 이미지 수가 곧 영상의 위치다
+                self.youTubeItem = youTubeItem
+                uploadImages(remaining, uploaded: uploaded, completion: completion)
             } else if case let .ImageItem(image) = item, let imageData = image.jpegData(compressionQuality: 0.8) {
                 articleRepository.addArticleImage(cookie: preferenceManager.user?.uid, imageData: imageData) { [weak self] result in
                     switch result {

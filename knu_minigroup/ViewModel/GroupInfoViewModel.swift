@@ -20,6 +20,9 @@ class GroupInfoViewModel {
 
     @Published private(set) var message: String?
 
+    // 운영자 이름
+    @Published private(set) var author: String?
+
     let buttonType: Int
 
     let groupItem: GroupItem
@@ -28,10 +31,26 @@ class GroupInfoViewModel {
 
     private let preferenceManager = PreferenceManager.shared
 
+    private let userRemoteDataSource = UserRemoteDataSource()
+
     init(groupItem: GroupItem, key: String, buttonType: Int) {
         self.groupItem = groupItem
         self.key = key
         self.buttonType = buttonType
+        self.author = groupItem.author
+        fetchAuthorName()
+    }
+
+    /// 그룹에 저장된 운영자 이름은 만들 당시의 값이라 지금 이름으로 바꿔 보여준다. 읽지 못하면 저장된 이름을 그대로 둔다.
+    private func fetchAuthorName() {
+        guard let authorUid = groupItem.authorUid, !authorUid.isEmpty else {
+            return
+        }
+        userRemoteDataSource.getUserName(uid: authorUid) { [weak self] result in
+            if case .success(let name) = result, let name = name, !name.isEmpty {
+                self?.author = name
+            }
+        }
     }
 
     func sendRequest() {

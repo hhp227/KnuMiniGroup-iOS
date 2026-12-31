@@ -23,6 +23,7 @@ extension UIColor {
     static let bubbleMineText   = UIColor(red: 10/255,  green: 35/255,  blue: 50/255,  alpha: 1) // #0A2332
     static let chatSenderName   = UIColor(white: 119/255, alpha: 1)                              // #777777
     static let chatInputText    = UIColor(white: 98/255,  alpha: 1)                              // #626262
+    static let chatSendFailed   = UIColor(red: 198/255, green: 40/255,  blue: 40/255,  alpha: 1) // #C62828
     static let sendActive       = UIColor(red: 159/255, green: 73/255,  blue: 209/255, alpha: 1) // #9F49D1
     static let buttonNormalBg   = UIColor(white: 250/255, alpha: 1)                              // #FAFAFA
     static let replyTimestamp   = UIColor(white: 136/255, alpha: 1)                              // #888888
@@ -31,16 +32,49 @@ extension UIColor {
 }
 
 extension UIButton {
-    // Android background_sendbtn_n/p 셀렉터 대응 — 채팅/댓글 전송 버튼 공통 스타일
-    // 빈 입력: 흰 배경 + 회색 테두리 + 회색 텍스트 / 입력중: #9F49D1 보라 배경 + 흰 bold
-    func applySendButtonStyle(hasText: Bool) {
-        layer.cornerRadius = 2
-        layer.borderWidth = hasText ? 0 : 1
+    // Android activity_chat tv_btn_send(background_sendbtn_n/p) 대응
+    // 빈 입력: 흰 배경 + 1px 회색 테두리 + 회색 글자 / 입력중: #9F49D1 보라 배경 + 흰 글자
+    func applyChatSendButtonStyle(isActive: Bool) {
+        applySendButtonBase(isActive: isActive)
+        backgroundColor = isActive ? .sendActive : .white
+        layer.borderWidth = isActive ? 0 : 1 / UIScreen.main.scale
         layer.borderColor = UIColor.colorAccent.cgColor
-        backgroundColor = hasText ? .sendActive : .white
-        setTitleColor(hasText ? .white : .darkGray, for: .normal)
-        titleLabel?.font = hasText ? .boldSystemFont(ofSize: 15) : .systemFont(ofSize: 15)
-        contentEdgeInsets = UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
+    }
+
+    // Android activity_article cv_btn_send(CardView, elevation 3dp) 대응
+    // 빈 입력: 흰 배경 + 회색 글자 / 입력중: colorAccent 배경 + 흰 글자. 테두리 대신 그림자가 있다
+    func applyReplySendButtonStyle(isActive: Bool) {
+        applySendButtonBase(isActive: isActive)
+        backgroundColor = isActive ? .colorAccent : .white
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOffset = CGSize(width: 0, height: 1.5)
+        layer.shadowRadius = 2
+        layer.shadowOpacity = 0.24
+    }
+
+    // 크기는 스토리보드에서 입력바 여백(5)에 꽉 차게 잡는다
+    private func applySendButtonBase(isActive: Bool) {
+        layer.cornerRadius = 2
+        setTitleColor(isActive ? .white : .colorAccent, for: .normal)
+        titleLabel?.font = .boldSystemFont(ofSize: 14)
+        contentEdgeInsets = UIEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
+    }
+}
+
+extension UIView {
+    // Android 입력바 위의 1px 구분선(darker_gray) 대응
+    func addTopDivider() {
+        let dividerView = UIView()
+
+        dividerView.translatesAutoresizingMaskIntoConstraints = false
+        dividerView.backgroundColor = .colorAccent
+        addSubview(dividerView)
+        NSLayoutConstraint.activate([
+            dividerView.topAnchor.constraint(equalTo: topAnchor),
+            dividerView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            dividerView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            dividerView.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale)
+        ])
     }
 }
 

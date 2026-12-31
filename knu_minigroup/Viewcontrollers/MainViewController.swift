@@ -52,6 +52,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         setupCollectionView()
         collectionView.register(MainCollectionReusableView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "GroupCollectionViewHeader")
         collectionView.register(MainSectionHeaderView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "MainSectionHeader")
+        collectionView.register(NativeAdCollectionViewCell.self, forCellWithReuseIdentifier: "nativeAdCell")
         collectionView.register(RecentArticleCell.self, forCellWithReuseIdentifier: "recentArticleCell")
         collectionView.register(RecommendedGroupListCell.self, forCellWithReuseIdentifier: "recommendedGroupListCell")
         addRefreshControl()
@@ -122,6 +123,8 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
     private func setupNotificationButton() {
         notificationButton.accessibilityLabel = "알림"
         notificationButton.tintColor = .white
+        // 아이콘을 버튼 가운데에 두면 터치 영역의 빈 폭만큼 안쪽으로 들어가므로, 왼쪽 메뉴 아이콘과 여백이 같도록 오른쪽 끝에 붙인다
+        notificationButton.contentHorizontalAlignment = .right
         notificationButton.addTarget(self, action: #selector(notificationButtonClick), for: .touchUpInside)
         notificationBadgeView.translatesAutoresizingMaskIntoConstraints = false
         notificationBadgeView.backgroundColor = .systemYellow
@@ -135,7 +138,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             notificationButton.heightAnchor.constraint(equalToConstant: 44),
             notificationBadgeView.widthAnchor.constraint(equalToConstant: 10),
             notificationBadgeView.heightAnchor.constraint(equalToConstant: 10),
-            notificationBadgeView.centerXAnchor.constraint(equalTo: notificationButton.centerXAnchor, constant: 8),
+            notificationBadgeView.centerXAnchor.constraint(equalTo: notificationButton.trailingAnchor, constant: -2),
             notificationBadgeView.centerYAnchor.constraint(equalTo: notificationButton.centerYAnchor, constant: -8)
         ])
         navigationItem.rightBarButtonItem = UIBarButtonItem(customView: notificationButton)
@@ -180,6 +183,13 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             }
             .store(in: &cancellables)
         viewModel.$groupItemList
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.collectionView.reloadData()
+                self?.viewModel.fetchNativeAd()
+            }
+            .store(in: &cancellables)
+        viewModel.$nativeAd
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.collectionView.reloadData()
@@ -240,7 +250,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         }
         switch MainSection(rawValue: section) {
         case .groups:
-            return viewModel.groupItemList.count
+            return viewModel.groupItemList.count + (viewModel.hasAdvertisement ? 1 : 0)
         case .recentArticles:
             // 글이 없으면 섹션(헤더 포함)을 숨긴다
             return viewModel.recentArticleItemList?.count ?? 0
@@ -254,7 +264,10 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         switch MainSection(rawValue: indexPath.section) {
         case .groups:
-            openGroup(viewModel.groupItemList[indexPath.item])
+            // 마지막 칸이 광고면 누른 것은 광고 SDK가 처리한다
+            if indexPath.item < viewModel.groupItemList.count {
+                openGroup(viewModel.groupItemList[indexPath.item])
+            }
         case .recentArticles:
             if let recentArticleItemList = viewModel.recentArticleItemList, indexPath.item < recentArticleItemList.count {
                 openArticle(recentArticleItemList[indexPath.item])
@@ -304,7 +317,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "recentArticleCell", for: indexPath)
 
             if let recentArticleItemList = viewModel.recentArticleItemList, indexPath.item < recentArticleItemList.count {
-                (cell as? RecentArticleCell)?.bind(recentArticleItemList[indexPath.item])
+                (cell as? RecentArticleCell)?.bind(recentArticleItemList[indexPath.item], isFirst: indexPath.item == 0, isLast: indexPath.item == recentArticleItemList.count - 1)
             }
             return cell
         case .recommendedGroups:
@@ -316,6 +329,12 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             }
             return cell
         default:
+            guard indexPath.item < viewModel.groupItemList.count else {
+                let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "nativeAdCell", for: indexPath)
+
+                (cell as? NativeAdCollectionViewCell)?.bind(viewModel.nativeAd, rootViewController: self)
+                return cell
+            }
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath)
 
             (cell as? MainCollectionViewCell)?.bind(viewModel.groupItemList[indexPath.item].value)
@@ -366,6 +385,11 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
 
             return CGSize(width: width, height: 165)
         }
+    }
+
+    // 새로운 소식은 게시글들이 카드 한 장으로 이어진다 (Android group_grid_feed)
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, minimumLineSpacingForSectionAt section: Int) -> CGFloat {
+        return section == MainSection.recentArticles.rawValue ? 0 : 10
     }
 
     // 추천 모임은 화면 끝까지 스크롤되도록 좌우 여백을 안쪽 컬렉션뷰가 갖는다

@@ -47,7 +47,10 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // Android fragment_tab_host_layout: CollapsingToolbarLayout 200dp 안에 TabLayout(48pt, gravity=bottom)이
     // 겹쳐 들어가 있는 구조와 동일하게, 헤더 자체의 펼침 높이는 200 - 48(탭 바 높이) = 152로 잡는다.
     // 탭 바는 별도로 얹히는 게 아니라 이 152 바로 아래에서 시작해 총합이 200이 되도록 한다.
+    // 헤더 배경(사진·그라데이션·스크림)은 투명한 탭 바 뒤까지 이어진다.
     public let headerHeight: CGFloat = 152
+
+    private let tabBarHeight: CGFloat = 48
     
     public var headerBackgroundColor: UIColor? {
         get {
@@ -64,16 +67,16 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Android fragment_tab_host_layout: 레드 TabLayout, 흰 라벨, 인디케이터 colorAccent
+        // Android fragment_tab_host_layout: 배경 없는 TabLayout(뒤의 헤더가 비친다), 흰 라벨, 인디케이터 colorAccent
         let parameters: [TabLayoutOption] = [
-            .scrollMenuBackgroundColor(.colorPrimary),
-            // 빨간색은 탭 바에만 사용한다. 페이지 크기가 갱신되는 레이아웃 경계에서
-            // 컨테이너 배경이 잠시 노출되더라도 빨간 띠로 보이지 않게 한다.
-            .viewBackgroundColor(.systemBackground),
+            .scrollMenuBackgroundColor(.clear),
+            // 탭 바 뒤로 헤더가 비치도록 투명하게 둔다. 페이지 크기가 갱신되는 레이아웃 경계에서
+            // 잠시 노출되는 것은 루트 뷰의 systemBackground라 빨간 띠로 보이지 않는다.
+            .viewBackgroundColor(.clear),
             .bottomMenuHairlineColor(UIColor(red: 20.0 / 255.0, green: 20.0 / 255.0, blue: 20.0 / 255.0, alpha: 0.1)),
             .selectionIndicatorColor(.colorAccent),
             .menuMargin(0.0),
-            .menuHeight(48.0),
+            .menuHeight(tabBarHeight),
             .selectedMenuItemLabelColor(.white),
             .unselectedMenuItemLabelColor(.white),
             .useMenuLikeSegmentedControl(true),
@@ -107,6 +110,9 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
                 tab4.isAdmin = isAdmin
                 tab4.groupId = groupId
                 tab4.groupKey = groupKey
+                tab4.onGroupChanged = { [weak self] groupItem in
+                    self?.updateGroup(groupItem)
+                }
             }
             for i in array.indices {
                 array[i].scrollDelegateFunc = pleaseScroll
@@ -142,9 +148,9 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         // 높이를 초기 nav/status bar 값으로 계산하면 첫 레이아웃 시점의 safe area 값과 달라져
         // 접힌 상태에서 루트 뷰의 빨간 배경이 하단에 노출될 수 있다.
         tabMenuContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor).isActive = true
-        // 헤더 하단을 tabMenuContainer 상단에 직접 고정 — 별도 height 제약을 스크롤마다 수동으로
-        // 맞추는 대신 Auto Layout이 둘을 항상 정확히 맞닿게 보장하므로 그 사이로 red 배경이 드러날 수 없다.
-        headerContainer.bottomAnchor.constraint(equalTo: tabMenuContainer.topAnchor).isActive = true
+        // 헤더 하단을 탭 바 하단(tabMenuContainer 상단 + 탭 바 높이)에 직접 고정 — 별도 height 제약을 스크롤마다 수동으로
+        // 맞추는 대신 Auto Layout이 헤더를 항상 탭 바 뒤까지 채워 준다.
+        headerContainer.bottomAnchor.constraint(equalTo: tabMenuContainer.topAnchor, constant: tabBarHeight).isActive = true
         
         // 탭 레이아웃 추가
         pageMenuController = TabLayout(viewControllers: controllers, frame: CGRect(x: 0, y: 0, width: tabMenuContainer.frame.width, height: tabMenuContainer.frame.height), pageMenuOptions: parameters)
@@ -170,8 +176,6 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // Android TabHostLayoutFragment: 그룹 이미지가 있으면 사진+그라데이션을 보여주고 로고를 숨기고,
     // 없으면(share_nophoto) 사진 없이 로고만 보여주고 그라데이션은 숨긴다 (headerContainer 자체가 이미 colorPrimary라 별도 배경 불필요)
     private func setupHeaderContent() {
-        let hasGroupImage = groupImage.map { !$0.isEmpty && !$0.contains("share_nophoto") } ?? false
-
         headerContainer.clipsToBounds = true
         headerImageView.translatesAutoresizingMaskIntoConstraints = false
         headerImageView.contentMode = .scaleAspectFill
@@ -179,16 +183,12 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         headerContainer.addSubview(headerImageView)
         logoImageView.translatesAutoresizingMaskIntoConstraints = false
         logoImageView.contentMode = .scaleAspectFit
-        logoImageView.isHidden = hasGroupImage
         headerContainer.addSubview(logoImageView)
         // Android bg_gradient(angle 270): 상단 50% 블랙 → 중앙 투명 → 하단 25% 블랙. 로고 위에 얹혀야 하므로 addSubview(logoImageView) 다음에 추가
         gradientLayer.colors = [UIColor.black.withAlphaComponent(0.5).cgColor, UIColor.clear.cgColor, UIColor.black.withAlphaComponent(0.25).cgColor]
         gradientLayer.locations = [0, 0.5, 1]
-        gradientLayer.isHidden = !hasGroupImage
         headerContainer.layer.addSublayer(gradientLayer)
-        if hasGroupImage {
-            headerImageView.loadImage(groupImage)
-        }
+        updateHeaderImage()
         // contentScrim: 평소 투명, 완전히 접히면 불투명 red로 덮여 헤더가 접힌 툴바처럼 보인다 (이미지 유무와 무관하게 항상 동작)
         scrimView.translatesAutoresizingMaskIntoConstraints = false
         scrimView.backgroundColor = .colorPrimary
@@ -201,7 +201,8 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             headerImageView.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor),
             headerImageView.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor),
             logoImageView.centerXAnchor.constraint(equalTo: headerContainer.centerXAnchor),
-            logoImageView.centerYAnchor.constraint(equalTo: headerContainer.centerYAnchor),
+            // 로고는 탭 바를 뺀 영역의 가운데에 둔다
+            logoImageView.centerYAnchor.constraint(equalTo: headerContainer.centerYAnchor, constant: -tabBarHeight / 2),
             logoImageView.widthAnchor.constraint(equalToConstant: 170),
             logoImageView.heightAnchor.constraint(equalToConstant: 80),
             scrimView.topAnchor.constraint(equalTo: headerContainer.topAnchor),
@@ -209,6 +210,24 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             scrimView.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor),
             scrimView.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor)
         ])
+    }
+
+    private func updateHeaderImage() {
+        let hasGroupImage = groupImage.map { !$0.isEmpty && !$0.contains("share_nophoto") } ?? false
+
+        logoImageView.isHidden = hasGroupImage
+        gradientLayer.isHidden = !hasGroupImage
+        if hasGroupImage {
+            headerImageView.loadImage(groupImage)
+        }
+    }
+
+    // 소모임 설정에서 바꾼 이름과 커버를 반영한다
+    private func updateGroup(_ groupItem: GroupItem) {
+        groupName = groupItem.name ?? groupName
+        groupImage = groupItem.image
+        title = groupName
+        updateHeaderImage()
     }
 
     // Android FAB: colorAccent 배경 + 흰 plus + 은은한 그림자, 소식 탭과 일정 탭에서만 표시
@@ -294,11 +313,12 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if segue.identifier == "articleDetail" {
             if let tab1ViewController = pageMenuController?.controllerArray[0] as? Tab1ViewController,
-               let indexPath = sender as? IndexPath {
-                let entry = tab1ViewController.articleEntries[indexPath.row]
+               let request = sender as? ArticleDetailRequest {
+                let entry = tab1ViewController.articleEntries[request.indexPath.row]
                 let articleViewController = segue.destination as? ArticleViewController
 
                 articleViewController?.receiveItem(groupId: groupId, groupKey: groupKey, articleKey: entry.key, articleItem: entry.value)
+                articleViewController?.scrollsToBottom = request.scrollsToBottom
                 articleViewController?.onArticleChanged = { [weak self] in
                     self?.refreshFeedTab()
                 }
@@ -308,6 +328,9 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             writeViewController.groupKey = groupKey
             writeViewController.onArticleChanged = { [weak self] in
                 self?.refreshFeedTab()
+                // 새 글이 보이도록 맨 위로 올리고 헤더를 펼친다 (Android scrollToPosition(0) + appbarLayoutExpand)
+                (self?.pageMenuController?.controllerArray[0] as? Tab1ViewController)?.scrollToTop()
+                self?.expandHeader()
             }
         } else if let chatViewController = segue.destination as? ChatViewController {
             chatViewController.receiver = groupKey
@@ -386,7 +409,7 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         fab.isHidden = index > 1
     }
     
-    // 헤더 height는 headerContainer.bottomAnchor == tabMenuContainer.topAnchor 제약으로 Auto Layout이
+    // 헤더 height는 headerContainer.bottomAnchor == tabMenuContainer.topAnchor + 탭 바 높이 제약으로 Auto Layout이
     // tabTopConstraint 변화에 맞춰 자동으로 따라오므로, 여기서는 알파/타이틀 페이드만 처리하면 된다.
     func headerDidScroll(minY: CGFloat, maxY: CGFloat, currentY: CGFloat) {
         updateNavBarAccordingToScrollPosition(minY: minY, maxY: maxY, currentY: currentY)
@@ -441,6 +464,11 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // Android의 appbarLayoutCollapse 대응
     private func collapseHeader() {
         moveHeader(to: navBarOffset())
+    }
+
+    // Android의 appbarLayoutExpand 대응
+    private func expandHeader() {
+        moveHeader(to: headerHeight)
     }
 
     private func moveHeader(to target: CGFloat) {

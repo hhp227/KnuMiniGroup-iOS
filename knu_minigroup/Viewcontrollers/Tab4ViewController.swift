@@ -22,6 +22,9 @@ class Tab4ViewController: TabViewController {
 
     var groupKey = ""
 
+    // 소모임 설정에서 모임정보를 수정했을 때
+    var onGroupChanged: ((GroupItem) -> Void)?
+
     private(set) var viewModel: Tab4ViewModel!
 
     private var cancellables = Set<AnyCancellable>()
@@ -198,13 +201,15 @@ class Tab4ViewController: TabViewController {
         present(alert, animated: true)
     }
 
-    // LMS 서버 폐쇄로 소모임 수정 기능은 iOS에서 아직 지원하지 않음 (CreateGroupViewModel의 이미지 업로드와 동일한 방침)
     @objc private func groupSettingsClick() {
-        view.makeToast(message: "현재 지원되지 않는 기능입니다.")
+        let settingsViewController = SettingsViewController(groupKey: groupKey)
+
+        settingsViewController.onGroupChanged = onGroupChanged
+        pushDelegateFunc?(settingsViewController)
     }
 
     @objc private func noticeClick() {
-        pushDelegateFunc?(UnivNoticeViewController())
+        pushDelegateFunc?(NoticeViewController())
     }
 
     @objc private func feedbackClick() {
@@ -272,5 +277,37 @@ class Tab4ViewController: TabViewController {
 extension Tab4ViewController: MFMailComposeViewControllerDelegate {
     func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
         controller.dismiss(animated: true)
+    }
+}
+
+// 앱 공지사항 (Android의 NoticeActivity + activity_notice 대응) — 고정 문구만 보여준다
+class NoticeViewController: UIViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let titleLabel = UILabel()
+        let contentLabel = UILabel()
+
+        title = "공지사항"
+        view.backgroundColor = .systemBackground
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        titleLabel.text = "앱 공지사항"
+        titleLabel.font = .systemFont(ofSize: 14)
+        titleLabel.textColor = .secondaryLabel
+        contentLabel.translatesAutoresizingMaskIntoConstraints = false
+        // Android 문구의 구글 플레이스토어는 iOS에 맞게 앱스토어로 바꿨다
+        contentLabel.text = "내용 : 경북대 소모임앱을 이용해주셔서 감사합니다.\n문의사항은 앱스토어에 게시되어있는\n개발자 연락처로 주세요.\n\n기능 추가에 관한 문의를 주셔도 됩니다.\n많은 이용부탁드립니다. 감사합니다."
+        contentLabel.font = .systemFont(ofSize: 14)
+        contentLabel.textColor = .secondaryLabel
+        contentLabel.numberOfLines = 0
+        view.addSubview(titleLabel)
+        view.addSubview(contentLabel)
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 100),
+            titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            contentLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 30),
+            contentLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            contentLabel.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 16),
+            contentLabel.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -16)
+        ])
     }
 }

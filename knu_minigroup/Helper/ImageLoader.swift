@@ -18,8 +18,9 @@ class ImageLoader {
     private init() {
     }
 
+    // onLoaded: 이미지를 얻으면(캐시 포함) 메인 스레드에서 불린다
     // placeholder: 로딩중·로딩 실패 시 보여줄 이미지, emptyImage: 등록된 이미지가 없을(URL이 빈) 때 보여줄 이미지
-    func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage?, emptyImage: UIImage? = nil) {
+    func load(_ urlString: String?, into imageView: UIImageView, placeholder: UIImage?, emptyImage: UIImage? = nil, onLoaded: ((UIImage) -> Void)? = nil) {
         requestedUrls.setObject(urlString as NSString?, forKey: imageView)
         guard let urlString = urlString, !urlString.isEmpty else {
             imageView.image = emptyImage ?? placeholder
@@ -31,6 +32,7 @@ class ImageLoader {
         }
         if let cached = cache.object(forKey: urlString as NSString) {
             imageView.image = cached
+            onLoaded?(cached)
             return
         }
         URLSession.shared.dataTask(with: url) { [weak self, weak imageView] data, _, _ in
@@ -42,13 +44,22 @@ class ImageLoader {
                 if let imageView = imageView, self?.requestedUrls.object(forKey: imageView) == urlString as NSString {
                     imageView.image = image
                 }
+                onLoaded?(image)
             }
         }.resume()
+    }
+
+    // 같은 URL의 이미지가 바뀌었을 때 캐시와 이미 떠 있는 화면을 함께 바꾼다
+    func replace(_ image: UIImage, for urlString: String) {
+        cache.setObject(image, forKey: urlString as NSString)
+        for case let imageView as UIImageView in requestedUrls.keyEnumerator() where requestedUrls.object(forKey: imageView) == urlString as NSString {
+            imageView.image = image
+        }
     }
 }
 
 extension UIImageView {
-    func loadImage(_ urlString: String?, placeholder: UIImage? = UIImage(named: "image_placeholder"), emptyImage: UIImage? = nil) {
-        ImageLoader.shared.load(urlString, into: self, placeholder: placeholder, emptyImage: emptyImage)
+    func loadImage(_ urlString: String?, placeholder: UIImage? = UIImage(named: "image_placeholder"), emptyImage: UIImage? = nil, onLoaded: ((UIImage) -> Void)? = nil) {
+        ImageLoader.shared.load(urlString, into: self, placeholder: placeholder, emptyImage: emptyImage, onLoaded: onLoaded)
     }
 }

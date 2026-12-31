@@ -9,6 +9,7 @@
 import UIKit
 import FirebaseCore
 import FirebaseMessaging
+import GoogleMobileAds
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -20,6 +21,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             FirebaseApp.configure()
         }
         NotificationHelper.shared.configure()
+        MobileAds.shared.start(completionHandler: nil)
         // Android colorPrimary(#DB2428) 툴바와 동일한 전역 네비게이션 바 스타일
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithOpaqueBackground()

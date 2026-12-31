@@ -99,9 +99,10 @@ class AuthRemoteDataSource {
     }
 
     /// 멤버 목록이 uid로 이름을 찾을 수 있도록 Users/{uid}를 채운다.
+    /// name은 서버가 학교에서 받은 실명으로 채우므로 여기서 덮어쓰지 않는다.
     /// 로그인할 때마다 호출해 기존 계정도 다음 로그인 때 보정되게 한다
     /// (setValue가 아닌 병합이라 다른 필드는 보존 — Android AuthRemoteDataSource와 동일).
-    func saveUserToFirebase(uid: String, id: String, email: String) {
-        Database.database().reference(withPath: "Users").child(uid).updateChildValues(["uid": uid, "email": email, "name": id])
+    func saveUserToFirebase(uid: String, email: String) {
+        Database.database().reference(withPath: "Users").child(uid).updateChildValues(["uid": uid, "email": email])
     }
 }

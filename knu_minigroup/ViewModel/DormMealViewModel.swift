@@ -1,24 +1,30 @@
 //
-//  BTLDormMealViewModel.swift
+//  DormMealViewModel.swift
 //  knu_minigroup
 //
-//  Android의 viewmodel.BTLDormMealViewModel 대응 — BTL 기숙사 식단
+//  Android의 viewmodel.DCDormMealViewModel/BTLDormMealViewModel/SCDormMealViewModel 대응 — 기숙사 식단
 //
 
 import Foundation
 import Combine
 
-class BTLDormMealViewModel {
+class DormMealViewModel {
     @Published private(set) var isLoading = false
 
     @Published private(set) var mealList = [String]()
 
     @Published private(set) var message: String?
 
+    let type: DormMealType
+
     private let mealRepository = MealRepository()
 
+    init(type: DormMealType) {
+        self.type = type
+    }
+
     func fetchMealList() {
-        mealRepository.getBTLDormMealList { [weak self] result in
+        mealRepository.getDormMealList(type: type) { [weak self] result in
             switch result {
             case .loading:
                 self?.isLoading = true

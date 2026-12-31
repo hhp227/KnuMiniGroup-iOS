@@ -41,7 +41,18 @@ class Tab3ViewModel {
         }
     }
 
+    // 목록 끝에 닿았을 때 다음 페이지를 읽는다
+    func fetchNextPage() {
+        if !isLoading && !userRepository.isStopRequestMore {
+            fetchUserList()
+        }
+    }
+
     func refresh() {
+        guard !isLoading else {
+            return
+        }
+        userRepository.resetPaging()
         memberItemList = []
         fetchUserList()
     }

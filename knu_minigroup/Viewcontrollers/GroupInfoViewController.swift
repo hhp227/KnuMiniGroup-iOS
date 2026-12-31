@@ -19,7 +19,10 @@ class GroupInfoViewController: UIViewController {
 
     private let nameLabel = UILabel()
 
-    private let infoLabel = UILabel()
+    // 운영자·멤버·가입방식·개설일 (Android group_info_row 대응)
+    private let infoStackView = UIStackView()
+
+    private let authorLabel = UILabel()
 
     private let descriptionLabel = UILabel()
 
@@ -59,7 +62,7 @@ class GroupInfoViewController: UIViewController {
         observeViewModel()
     }
 
-    // Android fragment_group_info: 이미지 200 + 하단 반투명 이름 오버레이 + 설명(16)/정보(13) +
+    // Android fragment_group_info: 이미지 200 + 하단 반투명 이름 오버레이 + 정보(13)/설명(16) +
     // 구분선 + [가입신청|닫기] 반반 버튼 바
     // 시트에서는 본문만 스크롤, 버튼 바는 하단 고정 — medium 디텐트에서도 버튼이 항상 보이게
     private func setupViews() {
@@ -77,13 +80,13 @@ class GroupInfoViewController: UIViewController {
         nameLabel.text = viewModel.groupItem.name
         descriptionLabel.translatesAutoresizingMaskIntoConstraints = false
         descriptionLabel.font = .systemFont(ofSize: 16)
-        descriptionLabel.numberOfLines = 6
-        descriptionLabel.text = viewModel.groupItem.groupDescription
-        infoLabel.translatesAutoresizingMaskIntoConstraints = false
-        infoLabel.font = .systemFont(ofSize: 13)
-        infoLabel.textColor = .secondaryLabel
-        infoLabel.numberOfLines = 0
-        infoLabel.text = viewModel.groupItem.info ?? "회원수: \(viewModel.groupItem.memberCount)명"
+        descriptionLabel.numberOfLines = 0
+        if let description = viewModel.groupItem.groupDescription, !description.isEmpty {
+            descriptionLabel.text = description
+        } else {
+            descriptionLabel.text = "등록된 설명이 없습니다."
+        }
+        setupInfoRows()
         setupMainButton(requestButton, title: viewModel.buttonType == GroupInfoViewModel.TYPE_REQUEST ? "가입신청" : "신청취소")
         requestButton.addTarget(self, action: #selector(requestButtonClick), for: .touchUpInside)
         setupMainButton(closeButton, title: "닫기")
@@ -95,7 +98,7 @@ class GroupInfoViewController: UIViewController {
         scrollView.addSubview(groupImageView)
         scrollView.addSubview(nameOverlayView)
         scrollView.addSubview(descriptionLabel)
-        scrollView.addSubview(infoLabel)
+        scrollView.addSubview(infoStackView)
         view.addSubview(scrollView)
         view.addSubview(topSeparatorView)
         view.addSubview(requestButton)
@@ -119,13 +122,13 @@ class GroupInfoViewController: UIViewController {
             nameLabel.bottomAnchor.constraint(equalTo: nameOverlayView.bottomAnchor, constant: -14),
             nameLabel.leadingAnchor.constraint(equalTo: nameOverlayView.leadingAnchor, constant: 8),
             nameLabel.trailingAnchor.constraint(equalTo: nameOverlayView.trailingAnchor, constant: -8),
-            descriptionLabel.topAnchor.constraint(equalTo: groupImageView.bottomAnchor, constant: 10),
-            descriptionLabel.leadingAnchor.constraint(equalTo: groupImageView.leadingAnchor, constant: 20),
-            descriptionLabel.trailingAnchor.constraint(equalTo: groupImageView.trailingAnchor, constant: -20),
-            infoLabel.topAnchor.constraint(equalTo: descriptionLabel.bottomAnchor, constant: 10),
-            infoLabel.leadingAnchor.constraint(equalTo: descriptionLabel.leadingAnchor),
-            infoLabel.trailingAnchor.constraint(equalTo: descriptionLabel.trailingAnchor),
-            infoLabel.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -10),
+            infoStackView.topAnchor.constraint(equalTo: groupImageView.bottomAnchor, constant: 14),
+            infoStackView.leadingAnchor.constraint(equalTo: groupImageView.leadingAnchor, constant: 20),
+            infoStackView.trailingAnchor.constraint(equalTo: groupImageView.trailingAnchor, constant: -20),
+            descriptionLabel.topAnchor.constraint(equalTo: infoStackView.bottomAnchor, constant: 14),
+            descriptionLabel.leadingAnchor.constraint(equalTo: infoStackView.leadingAnchor),
+            descriptionLabel.trailingAnchor.constraint(equalTo: infoStackView.trailingAnchor),
+            descriptionLabel.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -14),
             topSeparatorView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             topSeparatorView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             topSeparatorView.heightAnchor.constraint(equalToConstant: 0.5),
@@ -143,6 +146,48 @@ class GroupInfoViewController: UIViewController {
             buttonDividerView.leadingAnchor.constraint(equalTo: requestButton.trailingAnchor),
             buttonDividerView.widthAnchor.constraint(equalToConstant: 0.5)
         ])
+    }
+
+    private func setupInfoRows() {
+        let groupItem = viewModel.groupItem
+
+        infoStackView.translatesAutoresizingMaskIntoConstraints = false
+        infoStackView.axis = .vertical
+        infoStackView.spacing = 6
+        addInfoRow(title: "운영자", valueLabel: authorLabel)
+        if groupItem.approvedMemberCount > 0 {
+            addInfoRow(title: "멤버", value: "\(groupItem.approvedMemberCount)명")
+        }
+        addInfoRow(title: "가입방식", value: groupItem.joinType == "0" ? "자동 승인" : "운영자 승인 확인")
+        if groupItem.timestamp > 0 {
+            let createdDate = Date(timeIntervalSince1970: TimeInterval(groupItem.timestamp) / 1000)
+
+            addInfoRow(title: "개설일", value: DateUtil.getDate(createdDate).replacingOccurrences(of: "-", with: "."))
+        }
+        if let info = groupItem.info, !info.isEmpty {
+            addInfoRow(title: "정보", value: info)
+        }
+    }
+
+    private func addInfoRow(title: String, value: String) {
+        let valueLabel = UILabel()
+
+        valueLabel.text = value
+        addInfoRow(title: title, valueLabel: valueLabel)
+    }
+
+    private func addInfoRow(title: String, valueLabel: UILabel) {
+        let titleLabel = UILabel()
+        let rowStackView = UIStackView(arrangedSubviews: [titleLabel, valueLabel])
+
+        titleLabel.text = title
+        titleLabel.font = .systemFont(ofSize: 13)
+        titleLabel.textColor = .secondaryLabel
+        titleLabel.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        valueLabel.font = .systemFont(ofSize: 13)
+        valueLabel.numberOfLines = 0
+        rowStackView.alignment = .top
+        infoStackView.addArrangedSubview(rowStackView)
     }
 
     // Android main_button 셀렉터: #FAFAFA 배경 + 검정 텍스트, 눌림 시 #AAAAAA
@@ -173,6 +218,13 @@ class GroupInfoViewController: UIViewController {
     }
 
     private func observeViewModel() {
+        viewModel.$author
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] author in
+                self?.authorLabel.text = author
+                self?.authorLabel.superview?.isHidden = (author ?? "").isEmpty // 이름을 모르면 줄째로 숨긴다
+            }
+            .store(in: &cancellables)
         viewModel.$type
             .receive(on: DispatchQueue.main)
             .sink { [weak self] type in

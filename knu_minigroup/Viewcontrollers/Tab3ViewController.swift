@@ -50,12 +50,11 @@ class Tab3ViewController: TabViewController, UICollectionViewDelegate {
 }
 
 extension Tab3ViewController {
-    // Android UserDialogFragment 대응 — 맴버 정보(이름 + 메시지 보내기/취소)
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let member = viewModel.memberItemList[indexPath.row].value
-        let alert = UIAlertController(title: "맴버 정보", message: member.name, preferredStyle: .alert)
+        let userDialogViewController = UserDialogViewController(member: member, groupKey: groupKey)
 
-        alert.addAction(UIAlertAction(title: "메시지 보내기", style: .default) { [weak self] _ in
+        userDialogViewController.onSendMessage = { [weak self] in
             guard let self = self,
                   let chatViewController = self.storyboard?.instantiateViewController(withIdentifier: "ChatViewController") as? ChatViewController else {
                 return
@@ -65,9 +64,14 @@ extension Tab3ViewController {
             chatViewController.chatName = member.name
 
             self.pushDelegateFunc?(chatViewController)
-        })
-        alert.addAction(UIAlertAction(title: "취소", style: .cancel))
-        present(alert, animated: true)
+        }
+        present(userDialogViewController, animated: true)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        if indexPath.item == viewModel.memberItemList.count - 1 {
+            viewModel.fetchNextPage()
+        }
     }
 }
 

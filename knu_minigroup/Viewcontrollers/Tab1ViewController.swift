@@ -11,6 +11,13 @@
 import UIKit
 import Combine
 
+// 게시글 상세로 넘기는 값. scrollsToBottom은 "댓글"을 눌러 들어갈 때 true (Android isbottom)
+struct ArticleDetailRequest {
+    let indexPath: IndexPath
+
+    let scrollsToBottom: Bool
+}
+
 class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
     @IBOutlet weak var collectionView: UICollectionView!
 
@@ -26,12 +33,16 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
     private let actionBottomSpacing: CGFloat = 16
 
+    private let refreshTimeout: TimeInterval = 10
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = Tab1ViewModel(groupId: groupId, groupKey: groupKey)
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.contentInsetAdjustmentBehavior = .never
+        // 글이 없거나 적어도 당겨서 새로고침할 수 있게 한다
+        collectionView.alwaysBounceVertical = true
 
         addRefreshControl()
         observeViewModel()
@@ -45,7 +56,10 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
     @objc func refreshControlDidChangeValue(refreshControl: UIRefreshControl) {
         viewModel.refresh()
-        refreshControl.endRefreshing()
+        // 다 불러오면 observeViewModel에서 멈춘다. 인터넷이 끊겨 있으면 응답이 오지 않으므로 시간을 제한한다
+        DispatchQueue.main.asyncAfter(deadline: .now() + refreshTimeout) { [weak refreshControl] in
+            refreshControl?.endRefreshing()
+        }
     }
 
     func addRefreshControl() {
@@ -59,6 +73,10 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
         viewModel.refresh()
     }
 
+    func scrollToTop() {
+        collectionView.setContentOffset(CGPoint(x: 0, y: -collectionView.adjustedContentInset.top), animated: false)
+    }
+
     var articleEntries: [(key: String, value: ArticleItem)] {
         return viewModel.articleItemList
     }
@@ -69,8 +87,17 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
             .sink { [weak self] articleItemList in
                 self?.data = articleItemList.map { $0.value }
 
-                self?.collectionView.backgroundView = articleItemList.isEmpty ? self?.makeEmptyStateView() : nil
+                self?.updateBackgroundView()
                 self?.collectionView.reloadData()
+            }
+            .store(in: &cancellables)
+        viewModel.$isLoading
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isLoading in
+                if !isLoading {
+                    self?.collectionView.refreshControl?.endRefreshing()
+                }
+                self?.updateBackgroundView()
             }
             .store(in: &cancellables)
         viewModel.$message
@@ -83,16 +110,34 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
             .store(in: &cancellables)
     }
 
-    // Android fragment_tab1 빈 상태: 아이콘 + "등록된 글이 없습니다."
+    // 글이 없을 때: 불러오는 중이면 로딩 표시, 다 불러왔으면 안내. 당겨서 새로고침 중에는 보이던 안내를 그대로 둔다
+    private func updateBackgroundView() {
+        if !viewModel.articleItemList.isEmpty {
+            collectionView.backgroundView = nil
+        } else if !viewModel.isLoading {
+            collectionView.backgroundView = makeEmptyStateView()
+        } else if collectionView.refreshControl?.isRefreshing != true {
+            let indicatorView = UIActivityIndicatorView(style: .medium)
+
+            indicatorView.startAnimating()
+            collectionView.backgroundView = indicatorView
+        }
+    }
+
+    @objc private func emptyStateTapped() {
+        segueDelegateFunc?("writeArticle", self)
+    }
+
+    // Android fragment_tab1 rl_write: 아이콘 + "등록된 글이 없습니다.", 누르면 글 작성 화면을 연다
     private func makeEmptyStateView() -> UIView {
         let container = UIView()
-        let imageView = UIImageView(image: UIImage(systemName: "plus.square.on.square", withConfiguration: UIImage.SymbolConfiguration(pointSize: 60, weight: .regular)))
+        let imageView = UIImageView(image: UIImage(systemName: "plus.square.fill.on.square.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 60, weight: .regular)))
         let label = UILabel()
 
-        imageView.tintColor = .colorAccent
+        imageView.tintColor = UIColor.label.withAlphaComponent(0.74) // #424242
         label.text = "등록된 글이 없습니다.\n게시글을 작성하세요."
-        label.font = .systemFont(ofSize: 15)
-        label.textColor = .gray
+        label.font = .systemFont(ofSize: 14)
+        label.textColor = .secondaryLabel
         label.textAlignment = .center
         label.numberOfLines = 2
 
@@ -100,7 +145,8 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
         stackView.axis = .vertical
         stackView.alignment = .center
-        stackView.spacing = 12
+        stackView.spacing = 20
+        stackView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(emptyStateTapped)))
         stackView.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(stackView)
         NSLayoutConstraint.activate([
@@ -114,8 +160,28 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
         guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "articleCell", for: indexPath) as? ArticleCollectionViewCell else {
             fatalError()
         }
-        cell.bind(data[indexPath.row])
+        let articleItem = data[indexPath.row]
+
+        cell.bind(articleItem)
+        cell.onShareClick = { [weak self] sourceView in
+            self?.shareArticle(articleItem, sourceView: sourceView)
+        }
+        cell.onReplyClick = { [weak self] in
+            self?.openArticle(at: indexPath, scrollsToBottom: true)
+        }
+        cell.onHeightChange = { [weak self] in
+            self?.collectionView.collectionViewLayout.invalidateLayout()
+        }
         return cell
+    }
+
+    private func shareArticle(_ articleItem: ArticleItem, sourceView: UIView) {
+        let activityViewController = UIActivityViewController(activityItems: [viewModel.shareText(for: articleItem)], applicationActivities: nil)
+
+        // iPad는 팝오버로 떠서 기준 뷰가 없으면 크래시한다
+        activityViewController.popoverPresentationController?.sourceView = sourceView
+        activityViewController.popoverPresentationController?.sourceRect = sourceView.bounds
+        present(activityViewController, animated: true)
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -123,9 +189,11 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        if segueDelegateFunc != nil {
-            segueDelegateFunc!("articleDetail", indexPath)
-        }
+        openArticle(at: indexPath, scrollsToBottom: false)
+    }
+
+    private func openArticle(at indexPath: IndexPath, scrollsToBottom: Bool) {
+        segueDelegateFunc?("articleDetail", ArticleDetailRequest(indexPath: indexPath, scrollsToBottom: scrollsToBottom))
     }
 
     func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {

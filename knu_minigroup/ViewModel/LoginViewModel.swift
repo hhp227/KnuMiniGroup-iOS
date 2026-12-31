@@ -44,7 +44,7 @@ class LoginViewModel {
         }
     }
 
-    // Android SplashViewModel.connection 대응 — iOS는 스플래시가 없어 로그인 화면에서 수행
+    // Android SplashViewModel.connection 대응 — iOS는 로그인 화면이 스플래시를 덮은 채로 수행
     func loginSilently() {
         authRepository.loginSilently { [weak self] result in
             switch result {

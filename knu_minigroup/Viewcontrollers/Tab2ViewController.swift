@@ -161,17 +161,25 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
     }
 }
 
-// Android schedule_item 대응 — 일정 행 (내용 + 날짜, 그룹 일정이면 등록한 사람, 하단 구분선)
+// Android schedule_item 대응 — 일정 행 (왼쪽 날짜 1 : 오른쪽 내용 2, 그룹 일정이면 내용 아래에 등록한 사람)
 class ScheduleCollectionViewCell: UICollectionViewCell {
-    private let contentLabel = UILabel()
-
     private let dateLabel = UILabel()
 
-    private let separatorView = UIView()
+    private let contentLabel = UILabel()
 
-    private static let contentFont = UIFont.systemFont(ofSize: 16)
+    private let authorLabel = UILabel()
 
-    private static let dateFont = UIFont.systemFont(ofSize: 13)
+    private static let dateFont = UIFont.systemFont(ofSize: 14)
+
+    private static let contentFont = UIFont.systemFont(ofSize: 18)
+
+    private static let authorFont = UIFont.systemFont(ofSize: 12)
+
+    private static let verticalPadding: CGFloat = 10
+
+    private static let datePadding: CGFloat = 3
+
+    private static let contentPadding: CGFloat = 5
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -184,45 +192,61 @@ class ScheduleCollectionViewCell: UICollectionViewCell {
     }
 
     private func setupViews() {
-        contentLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentLabel.font = Self.contentFont
-        contentLabel.numberOfLines = 0
+        let textStackView = UIStackView(arrangedSubviews: [contentLabel, authorLabel])
+
         dateLabel.translatesAutoresizingMaskIntoConstraints = false
         dateLabel.font = Self.dateFont
         dateLabel.textColor = .secondaryLabel
-        separatorView.translatesAutoresizingMaskIntoConstraints = false
-        separatorView.backgroundColor = .systemGray4
-        contentView.addSubview(contentLabel)
+        dateLabel.textAlignment = .center
+        dateLabel.numberOfLines = 0
+        contentLabel.font = Self.contentFont
+        contentLabel.numberOfLines = 0
+        authorLabel.font = Self.authorFont
+        authorLabel.textColor = .colorPrimary
+        authorLabel.numberOfLines = 0
+        textStackView.translatesAutoresizingMaskIntoConstraints = false
+        textStackView.axis = .vertical
         contentView.addSubview(dateLabel)
-        contentView.addSubview(separatorView)
+        contentView.addSubview(textStackView)
         NSLayoutConstraint.activate([
-            contentLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 11),
-            contentLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            contentLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            dateLabel.topAnchor.constraint(equalTo: contentLabel.bottomAnchor, constant: 4),
-            dateLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            dateLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            separatorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            separatorView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            separatorView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            separatorView.heightAnchor.constraint(equalToConstant: 0.5)
+            dateLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Self.datePadding),
+            dateLabel.widthAnchor.constraint(equalTo: contentView.widthAnchor, multiplier: 1.0 / 3.0, constant: -Self.datePadding * 2),
+            dateLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            textStackView.leadingAnchor.constraint(equalTo: dateLabel.trailingAnchor, constant: Self.datePadding + Self.contentPadding),
+            textStackView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Self.contentPadding),
+            textStackView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
         ])
     }
 
     // 달력에서 고른 날짜가 포함된 일정이면 배경을 칠해 강조한다
     func bind(_ item: [String: String], isOnSelectedDate: Bool) {
         contentView.backgroundColor = isOnSelectedDate ? UIColor.colorPrimary.withAlphaComponent(0.15) : .clear
+        dateLabel.text = item["날짜"]
         contentLabel.text = item["내용"]
-        dateLabel.text = item["key"] != nil ? "\(item["날짜"] ?? "") · 그룹 일정 · \(item["name"] ?? "")" : item["날짜"]
+        authorLabel.text = Self.authorText(for: item)
+        authorLabel.isHidden = authorLabel.text == nil
+    }
+
+    // key는 그룹 일정에만 있다
+    private static func authorText(for item: [String: String]) -> String? {
+        return item["key"] != nil ? "그룹 일정 · \(item["name"] ?? "")" : nil
     }
 
     // sizeForItemAt에서 사용 — 셀 레이아웃과 동일 수치 유지
     static func height(for item: [String: String], width: CGFloat) -> CGFloat {
-        let contentWidth = width - 32
-        let content = item["내용"] ?? ""
-        let contentHeight = content.isEmpty ? 0 : ceil((content as NSString).boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: contentFont], context: nil).height)
+        let contentWidth = width * 2 / 3 - contentPadding * 2
+        let dateHeight = textHeight(item["날짜"], font: dateFont, width: width / 3 - datePadding * 2)
+        let contentHeight = textHeight(item["내용"], font: contentFont, width: contentWidth) + textHeight(authorText(for: item), font: authorFont, width: contentWidth)
 
-        return 11 + contentHeight + 4 + ceil(dateFont.lineHeight) + 11
+        return max(dateHeight, contentHeight) + verticalPadding * 2
+    }
+
+    private static func textHeight(_ text: String?, font: UIFont, width: CGFloat) -> CGFloat {
+        if let text = text, !text.isEmpty {
+            return ceil((text as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil).height)
+        } else {
+            return 0
+        }
     }
 }
 
@@ -249,9 +273,18 @@ class CalendarCollectionViewCell: UICollectionViewCell {
         let formatter = DateFormatter()
 
         // Android: "2026 " + getDisplayName(MONTH, LONG) — ko 로케일이면 "2026 7월"
+        // 앱에 한국어 리소스가 없어 기본 로케일은 영어가 되므로 Android처럼 기기 언어를 직접 쓴다
+        formatter.locale = Locale(identifier: Locale.preferredLanguages.first ?? "ko_KR")
         formatter.dateFormat = "yyyy MMMM"
         return formatter
     }()
+
+    // Android calendar_view 치수 — 주 수와 상관없이 행 높이가 고정이고 남는 공간은 달력 아래에 둔다
+    private static let monthBarHeight: CGFloat = 36
+
+    private static let weekRowHeight: CGFloat = 19
+
+    private static let dayRowHeight: CGFloat = 34
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -264,41 +297,41 @@ class CalendarCollectionViewCell: UICollectionViewCell {
     }
 
     private func setupViews() {
+        let chevronConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
+
         // 월 이동 바: 빨간 chevron(ic_navigate_before/next_red_36dp 대응) + 월 라벨 20pt
         prevButton.translatesAutoresizingMaskIntoConstraints = false
-        prevButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
-        prevButton.tintColor = .colorPrimary
+        prevButton.setImage(UIImage(systemName: "chevron.left", withConfiguration: chevronConfiguration), for: .normal)
+        prevButton.tintColor = .red
         prevButton.addTarget(self, action: #selector(prevButtonTapped), for: .touchUpInside)
         nextButton.translatesAutoresizingMaskIntoConstraints = false
-        nextButton.setImage(UIImage(systemName: "chevron.right"), for: .normal)
-        nextButton.tintColor = .colorPrimary
+        nextButton.setImage(UIImage(systemName: "chevron.right", withConfiguration: chevronConfiguration), for: .normal)
+        nextButton.tintColor = .red
         nextButton.addTarget(self, action: #selector(nextButtonTapped), for: .touchUpInside)
         monthLabel.translatesAutoresizingMaskIntoConstraints = false
         monthLabel.font = .systemFont(ofSize: 20)
+        monthLabel.textColor = .secondaryLabel
         monthLabel.textAlignment = .center
         gridStackView.translatesAutoresizingMaskIntoConstraints = false
         gridStackView.axis = .vertical
-        gridStackView.distribution = .fillEqually
-        gridStackView.spacing = 4
         contentView.addSubview(prevButton)
         contentView.addSubview(monthLabel)
         contentView.addSubview(nextButton)
         contentView.addSubview(gridStackView)
         NSLayoutConstraint.activate([
-            monthLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
+            monthLabel.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: Self.monthBarHeight / 2),
             monthLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
             prevButton.centerYAnchor.constraint(equalTo: monthLabel.centerYAnchor),
-            prevButton.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 24),
+            prevButton.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 64),
             prevButton.widthAnchor.constraint(equalToConstant: 36),
             prevButton.heightAnchor.constraint(equalToConstant: 36),
             nextButton.centerYAnchor.constraint(equalTo: monthLabel.centerYAnchor),
-            nextButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -24),
+            nextButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -64),
             nextButton.widthAnchor.constraint(equalToConstant: 36),
             nextButton.heightAnchor.constraint(equalToConstant: 36),
-            gridStackView.topAnchor.constraint(equalTo: monthLabel.bottomAnchor, constant: 6),
-            gridStackView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 4),
-            gridStackView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -4),
-            gridStackView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8)
+            gridStackView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Self.monthBarHeight),
+            gridStackView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            gridStackView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor)
         ])
     }
 
@@ -337,7 +370,7 @@ class CalendarCollectionViewCell: UICollectionViewCell {
 
         monthLabel.text = Self.monthFormatter.string(from: firstDate)
         gridStackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        gridStackView.addArrangedSubview(makeWeekRow(["일", "월", "화", "수", "목", "금", "토"].map(makeDayOfWeekLabel)))
+        gridStackView.addArrangedSubview(makeWeekRow(["일", "월", "화", "수", "목", "금", "토"].map(makeDayOfWeekLabel), height: Self.weekRowHeight))
         var dayCells = (0..<leadingBlankCount).map { _ in makeDayCell(nil, isToday: false) }
 
         for day in 1...dayCount {
@@ -352,16 +385,17 @@ class CalendarCollectionViewCell: UICollectionViewCell {
             dayCells.append(makeDayCell(nil, isToday: false))
         }
         for weekStart in stride(from: 0, to: dayCells.count, by: 7) {
-            gridStackView.addArrangedSubview(makeWeekRow(Array(dayCells[weekStart..<weekStart + 7])))
+            gridStackView.addArrangedSubview(makeWeekRow(Array(dayCells[weekStart..<weekStart + 7]), height: Self.dayRowHeight))
         }
     }
 
-    private func makeWeekRow(_ views: [UIView]) -> UIStackView {
+    private func makeWeekRow(_ views: [UIView], height: CGFloat) -> UIStackView {
         let row = UIStackView(arrangedSubviews: views)
 
         row.axis = .horizontal
         row.distribution = .fillEqually
-        row.spacing = 4
+        row.spacing = 1
+        row.heightAnchor.constraint(equalToConstant: height).isActive = true
         return row
     }
 
@@ -369,7 +403,8 @@ class CalendarCollectionViewCell: UICollectionViewCell {
         let label = UILabel()
 
         label.text = text
-        label.font = .systemFont(ofSize: 13)
+        label.font = .systemFont(ofSize: 14)
+        label.textColor = .secondaryLabel
         label.textAlignment = .center
         return label
     }
@@ -384,7 +419,7 @@ class CalendarCollectionViewCell: UICollectionViewCell {
         label.text = day.map(String.init)
         label.font = .systemFont(ofSize: 14)
         label.textAlignment = .center
-        label.layer.cornerRadius = 14
+        label.layer.cornerRadius = 15
         label.clipsToBounds = true
         if isSelected {
             label.backgroundColor = UIColor(red: 64/255, green: 56/255, blue: 56/255, alpha: 1) // Android calendar_day_selected #403838
@@ -409,10 +444,10 @@ class CalendarCollectionViewCell: UICollectionViewCell {
         NSLayoutConstraint.activate([
             label.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             label.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            label.widthAnchor.constraint(equalToConstant: 28),
-            label.heightAnchor.constraint(equalToConstant: 28),
+            label.widthAnchor.constraint(equalToConstant: 30),
+            label.heightAnchor.constraint(equalToConstant: 30),
             dotStackView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            dotStackView.bottomAnchor.constraint(equalTo: label.bottomAnchor)
+            dotStackView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
         return container
     }
