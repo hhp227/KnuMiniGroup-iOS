@@ -61,6 +61,7 @@ class MainSectionHeaderView: UICollectionReusableView {
     }
 }
 
+// 게시글들이 간격 없이 이어져 카드 한 장으로 보인다 — 첫 칸은 위, 마지막 칸은 아래 모서리만 둥글다
 class RecentArticleCell: UICollectionViewCell {
     static let height: CGFloat = 104
 
@@ -76,6 +77,12 @@ class RecentArticleCell: UICollectionViewCell {
 
     private let thumbnailImageView = UIImageView()
 
+    private let separatorView = UIView()
+
+    private var isFirst = true
+
+    private var isLast = true
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         setupViews()
@@ -89,6 +96,29 @@ class RecentArticleCell: UICollectionViewCell {
     override func layoutSubviews() {
         super.layoutSubviews()
         cardView()
+        joinCard()
+    }
+
+    // 이웃한 칸과 맞닿는 쪽은 모서리를 펴고, 그림자가 이웃 칸 위로 번지지 않도록 잘라 낸다
+    private func joinCard() {
+        let shadowSpace: CGFloat = 10
+        let topSpace = isFirst ? 0 : shadowSpace
+        let bottomSpace = isLast ? 0 : shadowSpace
+        let shadowRect = CGRect(x: 0, y: -topSpace, width: bounds.width, height: bounds.height + topSpace + bottomSpace)
+        let maskLayer = CALayer()
+        var maskedCorners: CACornerMask = []
+
+        if isFirst {
+            maskedCorners.formUnion([.layerMinXMinYCorner, .layerMaxXMinYCorner])
+        }
+        if isLast {
+            maskedCorners.formUnion([.layerMinXMaxYCorner, .layerMaxXMaxYCorner])
+        }
+        contentView.layer.maskedCorners = maskedCorners
+        layer.shadowPath = UIBezierPath(roundedRect: shadowRect, cornerRadius: contentView.layer.cornerRadius).cgPath
+        maskLayer.backgroundColor = UIColor.black.cgColor
+        maskLayer.frame = bounds.inset(by: UIEdgeInsets(top: isFirst ? -shadowSpace : 0, left: -shadowSpace, bottom: isLast ? -shadowSpace : 0, right: -shadowSpace))
+        layer.mask = maskLayer
     }
 
     private func setupViews() {
@@ -115,8 +145,15 @@ class RecentArticleCell: UICollectionViewCell {
         stackView.alignment = .center
         stackView.spacing = 12
         stackView.translatesAutoresizingMaskIntoConstraints = false
+        separatorView.translatesAutoresizingMaskIntoConstraints = false
+        separatorView.backgroundColor = UIColor(white: 240 / 255, alpha: 1) // Android recent_article_item 구분선 #F0F0F0
         contentView.addSubview(stackView)
+        contentView.addSubview(separatorView)
         NSLayoutConstraint.activate([
+            separatorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            separatorView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            separatorView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            separatorView.heightAnchor.constraint(equalToConstant: 1),
             thumbnailImageView.widthAnchor.constraint(equalToConstant: 60),
             thumbnailImageView.heightAnchor.constraint(equalToConstant: 60),
             stackView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
@@ -133,10 +170,14 @@ class RecentArticleCell: UICollectionViewCell {
         label.numberOfLines = 1
     }
 
-    func bind(_ item: RecentArticleItem) {
+    func bind(_ item: RecentArticleItem, isFirst: Bool, isLast: Bool) {
         let replyCount = Int(item.article.replyCount ?? "") ?? 0
         let thumbnail = item.article.thumbnail
 
+        self.isFirst = isFirst
+        self.isLast = isLast
+        separatorView.isHidden = isLast
+        setNeedsLayout()
         groupNameLabel.text = item.group.name
         dateLabel.text = item.article.date
         titleLabel.text = item.article.title

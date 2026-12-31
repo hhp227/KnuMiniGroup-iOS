@@ -315,7 +315,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "recentArticleCell", for: indexPath)
 
             if let recentArticleItemList = viewModel.recentArticleItemList, indexPath.item < recentArticleItemList.count {
-                (cell as? RecentArticleCell)?.bind(recentArticleItemList[indexPath.item])
+                (cell as? RecentArticleCell)?.bind(recentArticleItemList[indexPath.item], isFirst: indexPath.item == 0, isLast: indexPath.item == recentArticleItemList.count - 1)
             }
             return cell
         case .recommendedGroups:
@@ -383,6 +383,11 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
 
             return CGSize(width: width, height: 165)
         }
+    }
+
+    // 새로운 소식은 게시글들이 카드 한 장으로 이어진다 (Android group_grid_feed)
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, minimumLineSpacingForSectionAt section: Int) -> CGFloat {
+        return section == MainSection.recentArticles.rawValue ? 0 : 10
     }
 
     // 추천 모임은 화면 끝까지 스크롤되도록 좌우 여백을 안쪽 컬렉션뷰가 갖는다
