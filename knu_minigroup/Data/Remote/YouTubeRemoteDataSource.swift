@@ -23,7 +23,9 @@ class YouTubeRemoteDataSource {
             URLQueryItem(name: "type", value: "video") // 채널과 재생목록은 첨부할 수 없다
         ]
         // URLComponents는 +를 그대로 두는데 서버는 이를 공백으로 읽는다
-        components?.percentEncodedQuery = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let encodedQuery = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+
+        components?.percentEncodedQuery = encodedQuery
         callback(.loading)
         HttpClient.request(components?.string ?? "") { result in
             switch result {
