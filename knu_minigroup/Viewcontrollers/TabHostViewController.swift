@@ -47,7 +47,10 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     // Android fragment_tab_host_layout: CollapsingToolbarLayout 200dp 안에 TabLayout(48pt, gravity=bottom)이
     // 겹쳐 들어가 있는 구조와 동일하게, 헤더 자체의 펼침 높이는 200 - 48(탭 바 높이) = 152로 잡는다.
     // 탭 바는 별도로 얹히는 게 아니라 이 152 바로 아래에서 시작해 총합이 200이 되도록 한다.
+    // 헤더 배경(사진·그라데이션·스크림)은 투명한 탭 바 뒤까지 이어진다.
     public let headerHeight: CGFloat = 152
+
+    private let tabBarHeight: CGFloat = 48
     
     public var headerBackgroundColor: UIColor? {
         get {
@@ -64,16 +67,16 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Android fragment_tab_host_layout: 레드 TabLayout, 흰 라벨, 인디케이터 colorAccent
+        // Android fragment_tab_host_layout: 배경 없는 TabLayout(뒤의 헤더가 비친다), 흰 라벨, 인디케이터 colorAccent
         let parameters: [TabLayoutOption] = [
-            .scrollMenuBackgroundColor(.colorPrimary),
-            // 빨간색은 탭 바에만 사용한다. 페이지 크기가 갱신되는 레이아웃 경계에서
-            // 컨테이너 배경이 잠시 노출되더라도 빨간 띠로 보이지 않게 한다.
-            .viewBackgroundColor(.systemBackground),
+            .scrollMenuBackgroundColor(.clear),
+            // 탭 바 뒤로 헤더가 비치도록 투명하게 둔다. 페이지 크기가 갱신되는 레이아웃 경계에서
+            // 잠시 노출되는 것은 루트 뷰의 systemBackground라 빨간 띠로 보이지 않는다.
+            .viewBackgroundColor(.clear),
             .bottomMenuHairlineColor(UIColor(red: 20.0 / 255.0, green: 20.0 / 255.0, blue: 20.0 / 255.0, alpha: 0.1)),
             .selectionIndicatorColor(.colorAccent),
             .menuMargin(0.0),
-            .menuHeight(48.0),
+            .menuHeight(tabBarHeight),
             .selectedMenuItemLabelColor(.white),
             .unselectedMenuItemLabelColor(.white),
             .useMenuLikeSegmentedControl(true),
@@ -145,9 +148,9 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         // 높이를 초기 nav/status bar 값으로 계산하면 첫 레이아웃 시점의 safe area 값과 달라져
         // 접힌 상태에서 루트 뷰의 빨간 배경이 하단에 노출될 수 있다.
         tabMenuContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor).isActive = true
-        // 헤더 하단을 tabMenuContainer 상단에 직접 고정 — 별도 height 제약을 스크롤마다 수동으로
-        // 맞추는 대신 Auto Layout이 둘을 항상 정확히 맞닿게 보장하므로 그 사이로 red 배경이 드러날 수 없다.
-        headerContainer.bottomAnchor.constraint(equalTo: tabMenuContainer.topAnchor).isActive = true
+        // 헤더 하단을 탭 바 하단(tabMenuContainer 상단 + 탭 바 높이)에 직접 고정 — 별도 height 제약을 스크롤마다 수동으로
+        // 맞추는 대신 Auto Layout이 헤더를 항상 탭 바 뒤까지 채워 준다.
+        headerContainer.bottomAnchor.constraint(equalTo: tabMenuContainer.topAnchor, constant: tabBarHeight).isActive = true
         
         // 탭 레이아웃 추가
         pageMenuController = TabLayout(viewControllers: controllers, frame: CGRect(x: 0, y: 0, width: tabMenuContainer.frame.width, height: tabMenuContainer.frame.height), pageMenuOptions: parameters)
@@ -198,7 +201,8 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             headerImageView.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor),
             headerImageView.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor),
             logoImageView.centerXAnchor.constraint(equalTo: headerContainer.centerXAnchor),
-            logoImageView.centerYAnchor.constraint(equalTo: headerContainer.centerYAnchor),
+            // 로고는 탭 바를 뺀 영역의 가운데에 둔다
+            logoImageView.centerYAnchor.constraint(equalTo: headerContainer.centerYAnchor, constant: -tabBarHeight / 2),
             logoImageView.widthAnchor.constraint(equalToConstant: 170),
             logoImageView.heightAnchor.constraint(equalToConstant: 80),
             scrimView.topAnchor.constraint(equalTo: headerContainer.topAnchor),
@@ -401,7 +405,7 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         fab.isHidden = index > 1
     }
     
-    // 헤더 height는 headerContainer.bottomAnchor == tabMenuContainer.topAnchor 제약으로 Auto Layout이
+    // 헤더 height는 headerContainer.bottomAnchor == tabMenuContainer.topAnchor + 탭 바 높이 제약으로 Auto Layout이
     // tabTopConstraint 변화에 맞춰 자동으로 따라오므로, 여기서는 알파/타이틀 페이드만 처리하면 된다.
     func headerDidScroll(minY: CGFloat, maxY: CGFloat, currentY: CGFloat) {
         updateNavBarAccordingToScrollPosition(minY: minY, maxY: maxY, currentY: currentY)
