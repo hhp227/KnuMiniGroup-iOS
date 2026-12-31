@@ -70,6 +70,12 @@ class GroupCardPagerView: UIView {
 
     private static let spacing: CGFloat = 10
 
+    // Android PageTransformer가 카드를 당긴 뒤 화면 끝에 남는 여백 — 첫 카드의 왼쪽과 마지막 카드의 오른쪽 (120px - 90px)
+    private static let edgeInset: CGFloat = 10
+
+    // 가운데 카드의 왼쪽 여백 (120px - 75px)
+    private static let middleInset: CGFloat = 15
+
     // Android group_pager_item CardView의 상하 margin 10 — 카드는 페이저보다 20 낮다
     private static let cardVerticalMargin: CGFloat = 10
 
@@ -92,7 +98,7 @@ class GroupCardPagerView: UIView {
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = GroupCardPagerView.spacing
         layout.minimumInteritemSpacing = GroupCardPagerView.spacing
-        layout.sectionInset = UIEdgeInsets(top: GroupCardPagerView.cardVerticalMargin, left: GroupCardPagerView.peek, bottom: GroupCardPagerView.cardVerticalMargin, right: GroupCardPagerView.peek)
+        layout.sectionInset = UIEdgeInsets(top: GroupCardPagerView.cardVerticalMargin, left: GroupCardPagerView.edgeInset, bottom: GroupCardPagerView.cardVerticalMargin, right: GroupCardPagerView.edgeInset)
 
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
 
@@ -147,6 +153,19 @@ class GroupCardPagerView: UIView {
         }
         return layout.itemSize.width + Self.spacing
     }
+
+    // 첫 카드는 왼쪽 끝, 마지막 카드는 오른쪽 끝에 붙고 가운데 카드는 앞 카드가 살짝 보이는 자리에 멈춘다
+    private func contentOffsetX(forPage page: Int) -> CGFloat {
+        if page <= 0 {
+            return 0
+        }
+        let offsetX = CGFloat(page) * pageWidth
+
+        if page >= items.count - 1 {
+            return offsetX + Self.edgeInset * 2 + pageWidth - Self.spacing - bounds.width
+        }
+        return offsetX + Self.edgeInset - Self.middleInset
+    }
 }
 
 extension GroupCardPagerView: UICollectionViewDataSource, UICollectionViewDelegate {
@@ -169,9 +188,10 @@ extension GroupCardPagerView: UICollectionViewDataSource, UICollectionViewDelega
         guard pageWidth > 0, !items.isEmpty else {
             return
         }
-        let page = (targetContentOffset.pointee.x / pageWidth).rounded()
+        let targetX = targetContentOffset.pointee.x
+        let offsets = items.indices.map { contentOffsetX(forPage: $0) }
 
-        targetContentOffset.pointee.x = min(max(0, page), CGFloat(items.count - 1)) * pageWidth
+        targetContentOffset.pointee.x = offsets.min { abs($0 - targetX) < abs($1 - targetX) } ?? 0
     }
 }
 
