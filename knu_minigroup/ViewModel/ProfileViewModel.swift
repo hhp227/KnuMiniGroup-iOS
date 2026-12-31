@@ -108,7 +108,7 @@ class ProfileViewModel {
 
     // 먼저 화면에 반영하고, 저장하지 못하면 저장되어 있는 값을 다시 읽어 되돌린다
     private func updateVisibility(_ visibility: ProfileVisibility) {
-        visibility = visibility
+        self.visibility = visibility
         profileRepository.updateProfileVisibility(visibility) { [weak self] result in
             if case .failure = result {
                 self?.message = "공개 설정을 저장하지 못했습니다."
