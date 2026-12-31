@@ -123,6 +123,8 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
     private func setupNotificationButton() {
         notificationButton.accessibilityLabel = "알림"
         notificationButton.tintColor = .white
+        // 아이콘을 버튼 가운데에 두면 터치 영역의 빈 폭만큼 안쪽으로 들어가므로, 왼쪽 메뉴 아이콘과 여백이 같도록 오른쪽 끝에 붙인다
+        notificationButton.contentHorizontalAlignment = .right
         notificationButton.addTarget(self, action: #selector(notificationButtonClick), for: .touchUpInside)
         notificationBadgeView.translatesAutoresizingMaskIntoConstraints = false
         notificationBadgeView.backgroundColor = .systemYellow
@@ -136,7 +138,7 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             notificationButton.heightAnchor.constraint(equalToConstant: 44),
             notificationBadgeView.widthAnchor.constraint(equalToConstant: 10),
             notificationBadgeView.heightAnchor.constraint(equalToConstant: 10),
-            notificationBadgeView.centerXAnchor.constraint(equalTo: notificationButton.centerXAnchor, constant: 8),
+            notificationBadgeView.centerXAnchor.constraint(equalTo: notificationButton.trailingAnchor, constant: -2),
             notificationBadgeView.centerYAnchor.constraint(equalTo: notificationButton.centerYAnchor, constant: -8)
         ])
         navigationItem.rightBarButtonItem = UIBarButtonItem(customView: notificationButton)
