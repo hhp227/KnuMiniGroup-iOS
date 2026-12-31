@@ -142,6 +142,7 @@ class DrawerViewController: UITableViewController {
         avatarImageView.translatesAutoresizingMaskIntoConstraints = false
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
+        avatarImageView.layer.cornerRadius = 37.5 // 75pt 원형 — Android userImageUrl의 circleCrop 대응
         avatarImageView.image = UIImage(named: "user_image_view_circle")
         // Android onProfileImageClick 대응 — 탭하면 프로필 화면으로
         avatarImageView.isUserInteractionEnabled = true
