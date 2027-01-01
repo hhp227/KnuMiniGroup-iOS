@@ -47,6 +47,8 @@ class NativeAdCollectionViewCell: UICollectionViewCell {
 class GroupNativeAdView: NativeAdView {
     private let adMediaView = MediaView()
 
+    private let placeholderView = AdPlaceholderView()
+
     private let attributionLabel = UILabel()
 
     private let headlineLabel = UILabel()
@@ -89,9 +91,11 @@ class GroupNativeAdView: NativeAdView {
         textStackView.translatesAutoresizingMaskIntoConstraints = false
         textStackView.axis = .vertical
         textStackView.spacing = 1
+        placeholderView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(adMediaView)
-        addSubview(attributionLabel)
         addSubview(textStackView)
+        addSubview(placeholderView)
+        addSubview(attributionLabel)
         NSLayoutConstraint.activate([
             adMediaView.topAnchor.constraint(equalTo: topAnchor),
             adMediaView.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -102,7 +106,11 @@ class GroupNativeAdView: NativeAdView {
             textStackView.topAnchor.constraint(equalTo: adMediaView.bottomAnchor, constant: 3),
             textStackView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             textStackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            textStackView.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor)
+            textStackView.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
+            placeholderView.topAnchor.constraint(equalTo: topAnchor),
+            placeholderView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            placeholderView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            placeholderView.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
         mediaView = adMediaView
         headlineView = headlineLabel
@@ -110,11 +118,12 @@ class GroupNativeAdView: NativeAdView {
         bodyView = bodyLabel
     }
 
-    // 광고가 없으면(불러오는 중이거나 실패) 줄이 채워지도록 빈 칸을 그대로 보여준다
+    // 광고가 없으면(불러오는 중이거나 실패) 줄이 채워지도록 안내 문구가 있는 칸을 보여준다
     func bind(_ nativeAd: NativeAd?) {
         guard let nativeAd = nativeAd, nativeAd !== self.nativeAd else {
             return
         }
+        placeholderView.isHidden = true
         headlineLabel.text = nativeAd.headline
         adMediaView.mediaContent = nativeAd.mediaContent
         bodyLabel.text = nativeAd.body
@@ -122,5 +131,92 @@ class GroupNativeAdView: NativeAdView {
         advertiserLabel.isHidden = nativeAd.advertiser == nil
         // 마지막에 넣어야 위에서 채운 뷰에 클릭과 노출이 연결된다
         self.nativeAd = nativeAd
+    }
+}
+
+// 광고를 받기 전까지 빈 칸 대신 보여주는 안내. 누를 수 없고 광고가 오면 사라진다
+private class AdPlaceholderView: UIView {
+    private let bannerView = AdPlaceholderBannerView()
+
+    private let iconView = UIImageView(image: UIImage(systemName: "megaphone.fill"))
+
+    private let iconBackgroundView = UIView()
+
+    private let titleLabel = UILabel()
+
+    private let bodyLabel = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupViews()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupViews()
+    }
+
+    private func setupViews() {
+        backgroundColor = .white
+        isUserInteractionEnabled = false
+        iconBackgroundView.backgroundColor = UIColor(white: 1, alpha: 0.2)
+        iconBackgroundView.layer.cornerRadius = 28
+        iconView.tintColor = .white
+        iconView.contentMode = .scaleAspectFit
+        titleLabel.text = "광고 준비 중"
+        titleLabel.font = .systemFont(ofSize: 15)
+        titleLabel.textColor = .darkGray
+        bodyLabel.text = "새로운 소식을 가져오고 있어요"
+        bodyLabel.font = .systemFont(ofSize: 12)
+        bodyLabel.textColor = .gray
+        [bannerView, iconBackgroundView, iconView, titleLabel, bodyLabel].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            addSubview($0)
+        }
+        NSLayoutConstraint.activate([
+            bannerView.topAnchor.constraint(equalTo: topAnchor),
+            bannerView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            bannerView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            bannerView.heightAnchor.constraint(equalToConstant: 100),
+            iconBackgroundView.centerXAnchor.constraint(equalTo: bannerView.centerXAnchor),
+            iconBackgroundView.centerYAnchor.constraint(equalTo: bannerView.centerYAnchor),
+            iconBackgroundView.widthAnchor.constraint(equalToConstant: 56),
+            iconBackgroundView.heightAnchor.constraint(equalToConstant: 56),
+            iconView.centerXAnchor.constraint(equalTo: bannerView.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: bannerView.centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 32),
+            iconView.heightAnchor.constraint(equalToConstant: 32),
+            titleLabel.topAnchor.constraint(equalTo: bannerView.bottomAnchor, constant: 8),
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            bodyLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
+            bodyLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            bodyLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor)
+        ])
+    }
+}
+
+private class AdPlaceholderBannerView: UIView {
+    override class var layerClass: AnyClass {
+        CAGradientLayer.self
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupGradient()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupGradient()
+    }
+
+    private func setupGradient() {
+        guard let gradientLayer = layer as? CAGradientLayer else {
+            return
+        }
+        gradientLayer.colors = [UIColor.colorPrimary.cgColor, UIColor(red: 255 / 255, green: 138 / 255, blue: 101 / 255, alpha: 1).cgColor]
+        gradientLayer.startPoint = CGPoint(x: 0, y: 0)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 1)
     }
 }
