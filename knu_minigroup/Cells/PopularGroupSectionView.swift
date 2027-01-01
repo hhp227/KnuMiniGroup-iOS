@@ -25,6 +25,8 @@ class PopularGroupSectionView: UIView {
         }
     }
 
+    var onSelect: ((Int) -> Void)?
+
     private let titleLabel = UILabel()
 
     private let pagerView = GroupCardPagerView()
@@ -46,6 +48,9 @@ class PopularGroupSectionView: UIView {
         titleLabel.font = .boldSystemFont(ofSize: 16)
         titleLabel.textColor = .colorPrimary
         pagerView.translatesAutoresizingMaskIntoConstraints = false
+        pagerView.onSelect = { [weak self] index in
+            self?.onSelect?(index)
+        }
         addSubview(titleLabel)
         addSubview(pagerView)
         NSLayoutConstraint.activate([

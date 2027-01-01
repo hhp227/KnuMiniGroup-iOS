@@ -50,6 +50,9 @@ class MainCollectionReusableView: UICollectionReusableView {
         }
     }
 
+    // 인기 모임 카드 탭
+    var onSelectPopularGroup: ((Int) -> Void)?
+
     private static let loopMultiplier = 100
 
     let headerLabel = UILabel()
@@ -104,6 +107,9 @@ class MainCollectionReusableView: UICollectionReusableView {
         headerLabel.font = .boldSystemFont(ofSize: 16)
         headerLabel.textColor = .colorPrimary
         popularSectionView.translatesAutoresizingMaskIntoConstraints = false
+        popularSectionView.onSelect = { [weak self] index in
+            self?.onSelectPopularGroup?(index)
+        }
         addSubview(bannerCollectionView)
         addSubview(pageControl)
         addSubview(popularSectionView)

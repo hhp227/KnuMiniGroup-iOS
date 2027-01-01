@@ -85,18 +85,18 @@ class GroupRemoteDataSource {
     /// LMS 서버가 닫혀 인기 소모임 목록을 긁어올 수 없으므로 Firebase의 그룹 중 회원수가 많은 순으로 채운다.
     /// 가입한 그룹이 하나도 없을 때 첫 화면에 노출되는 목록이다 (MainViewModel 참고).
     /// - Parameter cookie: LMS 시절 인증 쿠키. Firebase만 쓰므로 사용하지 않지만 상위 계층 계약은 그대로 둔다.
-    func getPopularGroupList(cookie: String?, callback: @escaping Callback<[GroupItem]>) {
+    func getPopularGroupList(cookie: String?, callback: @escaping Callback<[(key: String, value: GroupItem)]>) {
         let databaseReference = Database.database().reference(withPath: "Groups")
         let query = databaseReference.queryOrdered(byChild: "memberCount").queryLimited(toLast: UInt(Self.popularGroupLimit))
 
         callback(.loading)
         query.observeSingleEvent(of: .value, with: { dataSnapshot in
-            var popularItemList = [GroupItem]()
+            var popularItemList = [(key: String, value: GroupItem)]()
 
             // 정렬 결과는 오름차순으로 오므로 앞쪽에 넣어 회원수가 많은 순으로 뒤집는다.
             for case let snapshot as DataSnapshot in dataSnapshot.children {
                 if let value = GroupItem(dictionary: snapshot.value as? [String: Any]) {
-                    popularItemList.insert(value, at: 0)
+                    popularItemList.insert((snapshot.key, value), at: 0)
                 }
             }
             callback(.success(popularItemList))

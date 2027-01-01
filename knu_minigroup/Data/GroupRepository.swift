@@ -50,7 +50,7 @@ class GroupRepository {
         groupRemoteDataSource.getJoinRequestGroupList(user: user, callback: callback)
     }
 
-    func getPopularGroupList(cookie: String?, callback: @escaping Callback<[GroupItem]>) {
+    func getPopularGroupList(cookie: String?, callback: @escaping Callback<[(key: String, value: GroupItem)]>) {
         groupRemoteDataSource.getPopularGroupList(cookie: cookie, callback: callback)
     }
 

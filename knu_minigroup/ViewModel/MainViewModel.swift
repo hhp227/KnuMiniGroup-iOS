@@ -19,7 +19,7 @@ class MainViewModel {
 
     @Published private(set) var groupItemList = [(key: String, value: GroupItem)]()
 
-    @Published private(set) var popularItemList = [GroupItem]()
+    @Published private(set) var popularItemList = [(key: String, value: GroupItem)]()
 
     // 아직 불러오지 못했으면 nil이고, 화면은 그동안 섹션을 숨긴다
     @Published private(set) var recentArticleItemList: [RecentArticleItem]?

@@ -298,14 +298,19 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         navigationController?.pushViewController(articleViewController, animated: true)
     }
 
-    private func showGroupInfo(at index: Int) {
-        guard index < viewModel.recommendedItemList.count else {
+    // 추천 모임과 인기 모임이 함께 쓴다. 인기 모임에는 가입 신청중인 그룹도 있으므로 그때는 신청을 취소할 수 있게 한다
+    private func showGroupInfo(at index: Int, in groupItemList: [(key: String, value: GroupItem)]) {
+        guard index < groupItemList.count else {
             return
         }
-        let entry = viewModel.recommendedItemList[index]
-        let groupInfoViewController = GroupInfoViewController(groupItem: entry.value, key: entry.key, buttonType: GroupInfoViewModel.TYPE_REQUEST)
+        let entry = groupItemList[index]
+        let isPending = entry.value.members?[viewModel.user?.uid ?? ""] == false
+        let groupInfoViewController = GroupInfoViewController(groupItem: entry.value, key: entry.key, buttonType: isPending ? GroupInfoViewModel.TYPE_CANCEL : GroupInfoViewModel.TYPE_REQUEST)
 
         groupInfoViewController.onRequestSent = { [weak self] in
+            self?.viewModel.fetchGroupList()
+        }
+        groupInfoViewController.onRequestCanceled = { [weak self] in
             self?.viewModel.fetchGroupList()
         }
         present(groupInfoViewController, animated: true)
@@ -325,7 +330,10 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
 
             (cell as? RecommendedGroupListCell)?.bind(viewModel.recommendedItemList.map { $0.value })
             (cell as? RecommendedGroupListCell)?.onSelect = { [weak self] index in
-                self?.showGroupInfo(at: index)
+                guard let self = self else {
+                    return
+                }
+                self.showGroupInfo(at: index, in: self.viewModel.recommendedItemList)
             }
             return cell
         default:
@@ -361,7 +369,13 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         } else {
             let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "GroupCollectionViewHeader", for: indexPath) as? MainCollectionReusableView
             header?.headerLabel.text = "가입중인 그룹"
-            header?.popularItems = viewModel.popularItemList
+            header?.popularItems = viewModel.popularItemList.map { $0.value }
+            header?.onSelectPopularGroup = { [weak self] index in
+                guard let self = self else {
+                    return
+                }
+                self.showGroupInfo(at: index, in: self.viewModel.popularItemList)
+            }
             header?.showsBanner = viewModel.showsEmptyBanner
             header?.onFindGroup = { [weak self] in
                 self?.performSegue(withIdentifier: "findGroup", sender: nil)
