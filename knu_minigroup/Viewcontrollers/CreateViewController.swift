@@ -24,7 +24,7 @@ class CreateViewController: UIViewController {
 
     @IBOutlet weak var stackViewGroupType: UIStackView!
 
-    private let viewModel = CreateGroupViewModel()
+    private let viewModel = InjectorUtils.provideCreateGroupViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

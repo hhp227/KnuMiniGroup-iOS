@@ -11,7 +11,7 @@ import Combine
 class ChatListViewController: UIViewController, UITableViewDelegate, UITableViewDataSource {
     private let tableView = UITableView()
 
-    private let viewModel = ChatListViewModel()
+    private let viewModel = InjectorUtils.provideChatListViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

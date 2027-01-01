@@ -24,10 +24,11 @@ class DefaultSettingViewModel {
 
     private let groupKey: String
 
-    private let groupRepository = GroupRepository()
+    private let groupRepository: GroupRepository
 
-    init(groupKey: String) {
+    init(groupKey: String, groupRepository: GroupRepository) {
         self.groupKey = groupKey
+        self.groupRepository = groupRepository
     }
 
     func fetchGroup() {

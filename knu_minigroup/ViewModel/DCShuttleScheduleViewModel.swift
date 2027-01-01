@@ -15,7 +15,11 @@ class DCShuttleScheduleViewModel {
 
     @Published private(set) var message: String?
 
-    private let scheduleRepository = ScheduleRepository()
+    private let scheduleRepository: ScheduleRepository
+
+    init(scheduleRepository: ScheduleRepository) {
+        self.scheduleRepository = scheduleRepository
+    }
 
     func fetchShuttleSchedule() {
         scheduleRepository.getDCShuttleSchedule { [weak self] result in

@@ -32,7 +32,7 @@ class Tab1ViewModel {
 
     private let articleRepository: ArticleRepository
 
-    private let groupRepository = GroupRepository()
+    private let groupRepository: GroupRepository
 
     private let preferenceManager = PreferenceManager.shared
 
@@ -44,10 +44,14 @@ class Tab1ViewModel {
         return preferenceManager.user
     }
 
-    init(groupId: String, groupKey: String) {
+    init(groupId: String,
+         groupKey: String,
+         articleRepository: ArticleRepository,
+         groupRepository: GroupRepository) {
         self.groupId = groupId
         self.groupKey = groupKey
-        self.articleRepository = ArticleRepository(groupId: groupId, key: groupKey)
+        self.articleRepository = articleRepository
+        self.groupRepository = groupRepository
         fetchJoinType()
     }
 

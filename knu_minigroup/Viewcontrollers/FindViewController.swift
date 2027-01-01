@@ -14,7 +14,7 @@ import Combine
 class FindViewController: UIViewController, UITableViewDelegate, UITableViewDataSource {
     @IBOutlet weak var tableView: UITableView!
 
-    private let viewModel = FindGroupViewModel()
+    private let viewModel = InjectorUtils.provideFindGroupViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

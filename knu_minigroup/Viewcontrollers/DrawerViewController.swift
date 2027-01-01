@@ -401,10 +401,11 @@ class LibrarySeatViewModel {
 
     private let campusId: String
 
-    private let seatRepository = SeatRepository()
+    private let seatRepository: SeatRepository
 
-    init(campusId: String) {
+    init(campusId: String, seatRepository: SeatRepository) {
         self.campusId = campusId
+        self.seatRepository = seatRepository
     }
 
     func fetchDataTask() {
@@ -424,19 +425,19 @@ class LibrarySeatViewModel {
 }
 
 class DaeguSeatViewModel: LibrarySeatViewModel {
-    init() {
-        super.init(campusId: "1")
+    init(seatRepository: SeatRepository) {
+        super.init(campusId: "1", seatRepository: seatRepository)
     }
 }
 
 class SangjuSeatViewModel: LibrarySeatViewModel {
-    init() {
-        super.init(campusId: "2")
+    init(seatRepository: SeatRepository) {
+        super.init(campusId: "2", seatRepository: seatRepository)
     }
 }
 
 class SeatViewController: DrawerTabsViewController {
-    private let viewModels: [LibrarySeatViewModel] = [DaeguSeatViewModel(), SangjuSeatViewModel()]
+    private let viewModels: [LibrarySeatViewModel] = [InjectorUtils.provideDaeguSeatViewModel(), InjectorUtils.provideSangjuSeatViewModel()]
 
     init() {
         super.init(navTitle: "도서관 좌석", tabTitles: ["대구 열람실", "상주 열람실"])
@@ -493,9 +494,9 @@ class SeatViewController: DrawerTabsViewController {
 // MARK: - 통학버스 시간표 (Android의 BusFragment + DC/SCShuttleScheduleFragment 대응)
 
 class BusViewController: DrawerTabsViewController {
-    private let dcViewModel = DCShuttleScheduleViewModel()
+    private let dcViewModel = InjectorUtils.provideDCShuttleScheduleViewModel()
 
-    private let scViewModel = SCShuttleScheduleViewModel()
+    private let scViewModel = InjectorUtils.provideSCShuttleScheduleViewModel()
 
     init() {
         super.init(navTitle: "통학버스 시간표", tabTitles: ["학교(대구)", "학교(상주)"])
@@ -599,9 +600,9 @@ class MealViewController: DrawerTabsViewController {
         ("상주 학식", 49)
     ]
 
-    private let studentViewModel = StudentMealViewModel()
+    private let studentViewModel = InjectorUtils.provideStudentMealViewModel()
 
-    private let dormViewModels = DormMealType.allCases.map(DormMealViewModel.init(type:))
+    private let dormViewModels = DormMealType.allCases.map { InjectorUtils.provideDormMealViewModel(type: $0) }
 
     // 기숙사 탭을 보고 있을 때만 값이 있다
     private var selectedDormViewModel: DormMealViewModel?
@@ -722,7 +723,7 @@ class ProfileViewController: UIViewController {
 
     private let userNumberSwitch = UISwitch()
 
-    private let viewModel = ProfileViewModel()
+    private let viewModel = InjectorUtils.provideProfileViewModel()
 
     private lazy var applyButton = UIBarButtonItem(title: "적용", style: .plain, target: self, action: #selector(applyClick))
 

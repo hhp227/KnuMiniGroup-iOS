@@ -21,9 +21,10 @@ class ProfileViewModel {
 
     @Published private(set) var message: String?
 
-    private let profileRepository = ProfileRepository()
+    private let profileRepository: ProfileRepository
 
-    init() {
+    init(profileRepository: ProfileRepository) {
+        self.profileRepository = profileRepository
         user = profileRepository.user
         fetchVisibility()
     }

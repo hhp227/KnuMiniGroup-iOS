@@ -21,9 +21,9 @@ class UserViewModel {
         return PreferenceManager.shared.user?.uid == member.uid
     }
 
-    init(member: MemberItem, groupKey: String) {
+    init(member: MemberItem, userRepository: UserRepository) {
         self.member = member
-        self.userRepository = UserRepository(groupKey: groupKey)
+        self.userRepository = userRepository
         fetchMemberInfo()
     }
 

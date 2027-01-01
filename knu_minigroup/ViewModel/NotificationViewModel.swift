@@ -15,12 +15,16 @@ class NotificationViewModel {
 
     @Published private(set) var message: String?
 
-    private let notificationRepository = NotificationRepository()
+    private let notificationRepository: NotificationRepository
 
     private let preferenceManager = PreferenceManager.shared
 
     var user: User? {
         return preferenceManager.user
+    }
+
+    init(notificationRepository: NotificationRepository) {
+        self.notificationRepository = notificationRepository
     }
 
     deinit {

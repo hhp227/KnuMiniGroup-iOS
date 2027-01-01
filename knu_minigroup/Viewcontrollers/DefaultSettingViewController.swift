@@ -38,7 +38,7 @@ class DefaultSettingViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
 
     init(groupKey: String) {
-        viewModel = DefaultSettingViewModel(groupKey: groupKey)
+        viewModel = InjectorUtils.provideDefaultSettingViewModel(groupKey: groupKey)
         super.init(nibName: nil, bundle: nil)
     }
 

@@ -39,7 +39,7 @@ class GroupInfoViewController: UIViewController {
     var onRequestCanceled: (() -> Void)?
 
     init(groupItem: GroupItem, key: String, buttonType: Int) {
-        self.viewModel = GroupInfoViewModel(groupItem: groupItem, key: key, buttonType: buttonType)
+        self.viewModel = InjectorUtils.provideGroupInfoViewModel(groupItem: groupItem, key: key, buttonType: buttonType)
         super.init(nibName: nil, bundle: nil)
         // Android DialogFragment 대응 — 하프시트로 시작, 위로 끌면 확장
         modalPresentationStyle = .pageSheet

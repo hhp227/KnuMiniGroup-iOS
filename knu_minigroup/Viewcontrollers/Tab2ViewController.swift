@@ -28,7 +28,7 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        viewModel = Tab2ViewModel(groupKey: groupKey, isAdmin: isAdmin)
+        viewModel = InjectorUtils.provideTab2ViewModel(groupKey: groupKey, isAdmin: isAdmin)
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.contentInsetAdjustmentBehavior = .never

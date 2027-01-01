@@ -15,10 +15,14 @@ class YoutubeSearchViewModel {
 
     @Published private(set) var message: String?
 
-    private let youTubeRepository = YouTubeRepository()
+    private let youTubeRepository: YouTubeRepository
 
     // 검색을 이어서 하면 늦게 도착한 이전 결과는 버린다
     private var requestId = 0
+
+    init(youTubeRepository: YouTubeRepository) {
+        self.youTubeRepository = youTubeRepository
+    }
 
     func search(query: String) {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)

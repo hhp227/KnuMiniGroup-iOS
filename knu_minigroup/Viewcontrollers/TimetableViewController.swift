@@ -12,9 +12,9 @@ import UIKit
 import Combine
 
 class TimetableViewController: UIViewController {
-    private let semesterViewModel = SemesterTimeTableViewModel()
+    private let semesterViewModel = InjectorUtils.provideSemesterTimeTableViewModel()
 
-    private let mockViewModel = MockTimeTableViewModel()
+    private let mockViewModel = InjectorUtils.provideMockTimeTableViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

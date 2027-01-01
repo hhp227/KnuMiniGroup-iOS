@@ -25,7 +25,7 @@ class CreateScheduleViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
 
     init(groupKey: String) {
-        viewModel = CreateScheduleViewModel(groupKey: groupKey)
+        viewModel = InjectorUtils.provideCreateScheduleViewModel(groupKey: groupKey)
         super.init(nibName: nil, bundle: nil)
     }
 

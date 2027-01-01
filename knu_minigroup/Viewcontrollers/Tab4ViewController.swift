@@ -33,7 +33,7 @@ class Tab4ViewController: TabViewController {
         super.viewDidLoad()
         scrollView.delegate = self
         scrollView.contentInsetAdjustmentBehavior = .never
-        viewModel = Tab4ViewModel(isAdmin: isAdmin, groupId: groupId, key: groupKey)
+        viewModel = InjectorUtils.provideTab4ViewModel(isAdmin: isAdmin, groupId: groupId, key: groupKey)
 
         setupSettingsList()
         observeViewModel()

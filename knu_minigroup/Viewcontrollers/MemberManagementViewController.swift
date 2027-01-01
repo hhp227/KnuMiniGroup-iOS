@@ -19,7 +19,7 @@ class MemberManagementViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
 
     init(groupKey: String) {
-        viewModel = MemberManagementViewModel(groupKey: groupKey)
+        viewModel = InjectorUtils.provideMemberManagementViewModel(groupKey: groupKey)
         super.init(nibName: nil, bundle: nil)
     }
 

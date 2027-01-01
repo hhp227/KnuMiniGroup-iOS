@@ -21,9 +21,9 @@ class Tab3ViewModel {
 
     let groupKey: String
 
-    init(groupKey: String) {
+    init(groupKey: String, userRepository: UserRepository) {
         self.groupKey = groupKey
-        self.userRepository = UserRepository(groupKey: groupKey)
+        self.userRepository = userRepository
     }
 
     func fetchUserList() {

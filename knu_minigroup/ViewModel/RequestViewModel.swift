@@ -17,12 +17,16 @@ class RequestViewModel {
 
     @Published private(set) var message: String?
 
-    private let groupRepository = GroupRepository()
+    private let groupRepository: GroupRepository
 
     private let preferenceManager = PreferenceManager.shared
 
     var user: User? {
         return preferenceManager.user
+    }
+
+    init(groupRepository: GroupRepository) {
+        self.groupRepository = groupRepository
     }
 
     func fetchGroupList() {

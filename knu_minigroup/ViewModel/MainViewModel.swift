@@ -33,11 +33,11 @@ class MainViewModel {
     // 최초 로딩(성공) 완료 여부 — 완료 전에는 빈 목록을 "그룹 없음"으로 판단하지 않는다
     private(set) var isLoaded = false
 
-    private let groupRepository = GroupRepository()
+    private let groupRepository: GroupRepository
 
-    private let articleRepository = ArticleRepository()
+    private let articleRepository: ArticleRepository
 
-    private let nativeAdRepository = NativeAdRepository()
+    private let nativeAdRepository: NativeAdRepository
 
     private var isNativeAdLoading = false
 
@@ -48,7 +48,7 @@ class MainViewModel {
 
     private let preferenceManager = PreferenceManager.shared
 
-    private let authRepository = AuthRepository()
+    private let authRepository: AuthRepository
 
     var user: User? {
         return preferenceManager.user
@@ -64,7 +64,14 @@ class MainViewModel {
         return groupItemList.count % 2 == 1
     }
 
-    init() {
+    init(groupRepository: GroupRepository,
+         articleRepository: ArticleRepository,
+         nativeAdRepository: NativeAdRepository,
+         authRepository: AuthRepository) {
+        self.groupRepository = groupRepository
+        self.articleRepository = articleRepository
+        self.nativeAdRepository = nativeAdRepository
+        self.authRepository = authRepository
         // 앱 재실행 시 서버 응답을 기다리지 않고 마지막 목록을 즉시 표시
         groupItemList = groupRepository.getCachedJoinedGroupList(uid: user?.uid)
     }

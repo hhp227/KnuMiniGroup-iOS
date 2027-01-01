@@ -14,7 +14,7 @@ import Combine
 class RequestViewController: UIViewController, UITableViewDelegate, UITableViewDataSource {
     private let tableView = UITableView()
 
-    private let viewModel = RequestViewModel()
+    private let viewModel = InjectorUtils.provideRequestViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

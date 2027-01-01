@@ -17,8 +17,8 @@ class MemberManagementViewModel {
 
     private let userRepository: UserRepository
 
-    init(groupKey: String) {
-        userRepository = UserRepository(groupKey: groupKey)
+    init(userRepository: UserRepository) {
+        self.userRepository = userRepository
     }
 
     func fetchMemberList() {

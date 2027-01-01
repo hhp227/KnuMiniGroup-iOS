@@ -17,10 +17,11 @@ class DormMealViewModel {
 
     let type: DormMealType
 
-    private let mealRepository = MealRepository()
+    private let mealRepository: MealRepository
 
-    init(type: DormMealType) {
+    init(type: DormMealType, mealRepository: MealRepository) {
         self.type = type
+        self.mealRepository = mealRepository
     }
 
     func fetchMealList() {

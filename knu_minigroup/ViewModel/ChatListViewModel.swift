@@ -15,7 +15,7 @@ class ChatListViewModel {
 
     @Published private(set) var message: String?
 
-    private let chatRepository = ChatRepository()
+    private let chatRepository: ChatRepository
 
     private let preferenceManager = PreferenceManager.shared
 
@@ -25,6 +25,10 @@ class ChatListViewModel {
     private var refreshWorkItem: DispatchWorkItem?
 
     private var requestId = 0
+
+    init(chatRepository: ChatRepository) {
+        self.chatRepository = chatRepository
+    }
 
     // 메시지를 주고받거나 읽으면 목록을 다시 읽는다
     func observeChatRoomList() {

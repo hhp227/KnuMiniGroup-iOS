@@ -14,7 +14,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
 
     @IBOutlet weak var passwordTextField: UITextField!
 
-    private let viewModel = LoginViewModel()
+    private let viewModel = InjectorUtils.provideLoginViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

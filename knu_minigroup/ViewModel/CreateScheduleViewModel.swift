@@ -20,10 +20,11 @@ class CreateScheduleViewModel {
 
     private let preferenceManager = PreferenceManager.shared
 
-    private let scheduleRepository = ScheduleRepository()
+    private let scheduleRepository: ScheduleRepository
 
-    init(groupKey: String) {
+    init(groupKey: String, scheduleRepository: ScheduleRepository) {
         self.groupKey = groupKey
+        self.scheduleRepository = scheduleRepository
     }
 
     func actionSend(content: String, startDate: Date, endDate: Date) {

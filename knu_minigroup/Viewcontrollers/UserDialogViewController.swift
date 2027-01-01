@@ -29,7 +29,7 @@ class UserDialogViewController: UIViewController {
     var onSendMessage: (() -> Void)?
 
     init(member: MemberItem, groupKey: String) {
-        self.viewModel = UserViewModel(member: member, groupKey: groupKey)
+        self.viewModel = InjectorUtils.provideUserViewModel(member: member, groupKey: groupKey)
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .pageSheet
         if let sheet = sheetPresentationController {

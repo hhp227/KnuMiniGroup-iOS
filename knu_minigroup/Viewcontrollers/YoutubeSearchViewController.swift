@@ -17,7 +17,7 @@ class YoutubeSearchViewController: UIViewController {
 
     private let activityIndicatorView = UIActivityIndicatorView(style: .large)
 
-    private let viewModel = YoutubeSearchViewModel()
+    private let viewModel = InjectorUtils.provideYoutubeSearchViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

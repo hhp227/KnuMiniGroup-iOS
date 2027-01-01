@@ -20,9 +20,13 @@ class CreateGroupViewModel {
 
     var joinType = true // true: 자동 승인(0), false: 승인 확인(1)
 
-    private let groupRepository = GroupRepository()
+    private let groupRepository: GroupRepository
 
     private let preferenceManager = PreferenceManager.shared
+
+    init(groupRepository: GroupRepository) {
+        self.groupRepository = groupRepository
+    }
 
     func createGroup(title: String, description: String) {
         guard let user = preferenceManager.user else {

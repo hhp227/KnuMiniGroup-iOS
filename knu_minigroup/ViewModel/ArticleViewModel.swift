@@ -35,12 +35,16 @@ class ArticleViewModel {
         return preferenceManager.user
     }
 
-    init(groupId: String, groupKey: String, articleKey: String) {
+    init(groupId: String,
+         groupKey: String,
+         articleKey: String,
+         articleRepository: ArticleRepository,
+         replyRepository: ReplyRepository) {
         self.groupId = groupId
         self.groupKey = groupKey
         self.articleKey = articleKey
-        self.articleRepository = ArticleRepository(groupId: groupId, key: groupKey)
-        self.replyRepository = ReplyRepository(articleKey: articleKey)
+        self.articleRepository = articleRepository
+        self.replyRepository = replyRepository
     }
 
     func fetchArticleData() {

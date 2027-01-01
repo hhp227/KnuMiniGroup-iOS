@@ -34,11 +34,11 @@ class CreateArticleViewModel {
         return preferenceManager.user
     }
 
-    init(groupId: String, groupKey: String, articleKey: String? = nil) {
+    init(groupId: String, groupKey: String, articleKey: String? = nil, articleRepository: ArticleRepository) {
         self.groupId = groupId
         self.groupKey = groupKey
         self.articleKey = articleKey
-        self.articleRepository = ArticleRepository(groupId: groupId, key: groupKey)
+        self.articleRepository = articleRepository
     }
 
     /// - Parameter contents: 작성 화면의 항목들. 새로 첨부한 이미지는 순서대로 업로드하고, 이미 올라가 있는 이미지는 그대로 두어 URL 목록으로 넘긴다.

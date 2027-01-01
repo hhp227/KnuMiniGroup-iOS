@@ -15,7 +15,11 @@ class MockTimeTableViewModel {
 
     @Published private(set) var message: String?
 
-    private let timetableRepository = TimetableRepository()
+    private let timetableRepository: TimetableRepository
+
+    init(timetableRepository: TimetableRepository) {
+        self.timetableRepository = timetableRepository
+    }
 
     deinit {
         timetableRepository.close()

@@ -21,10 +21,10 @@ class UpdateReplyViewModel {
 
     private let replyRepository: ReplyRepository
 
-    init(articleKey: String, replyKey: String) {
+    init(articleKey: String, replyKey: String, replyRepository: ReplyRepository) {
         self.articleKey = articleKey
         self.replyKey = replyKey
-        self.replyRepository = ReplyRepository(articleKey: articleKey)
+        self.replyRepository = replyRepository
     }
 
     func setReply(text: String) {

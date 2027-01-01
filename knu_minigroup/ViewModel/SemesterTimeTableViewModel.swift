@@ -15,7 +15,11 @@ class SemesterTimeTableViewModel {
 
     @Published private(set) var message: String?
 
-    private let timetableRepository = TimetableRepository()
+    private let timetableRepository: TimetableRepository
+
+    init(timetableRepository: TimetableRepository) {
+        self.timetableRepository = timetableRepository
+    }
 
     func fetchSemesterTimetableList() {
         timetableRepository.getSemesterTimetableList(cookie: nil) { [weak self] result in

@@ -37,7 +37,7 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        viewModel = Tab1ViewModel(groupId: groupId, groupKey: groupKey)
+        viewModel = InjectorUtils.provideTab1ViewModel(groupId: groupId, groupKey: groupKey)
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.contentInsetAdjustmentBehavior = .never

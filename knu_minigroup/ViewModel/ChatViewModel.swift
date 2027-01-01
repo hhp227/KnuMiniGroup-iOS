@@ -68,13 +68,13 @@ class ChatViewModel {
 
     private var lastReadKey: String?
 
-    private let chatRepository = ChatRepository()
+    private let chatRepository: ChatRepository
 
-    private let imageRepository = ImageRepository()
+    private let imageRepository: ImageRepository
 
-    private let fileRepository = FileRepository()
+    private let fileRepository: FileRepository
 
-    private let notificationRepository = NotificationRepository()
+    private let notificationRepository: NotificationRepository
 
     private let preferenceManager = PreferenceManager.shared
 
@@ -86,9 +86,18 @@ class ChatViewModel {
         return messageItemList + (pendingItem.map { [$0] } ?? [])
     }
 
-    init(receiver: String, isGroupChat: Bool) {
+    init(receiver: String,
+         isGroupChat: Bool,
+         chatRepository: ChatRepository,
+         imageRepository: ImageRepository,
+         fileRepository: FileRepository,
+         notificationRepository: NotificationRepository) {
         self.receiver = receiver
         self.isGroupChat = isGroupChat
+        self.chatRepository = chatRepository
+        self.imageRepository = imageRepository
+        self.fileRepository = fileRepository
+        self.notificationRepository = notificationRepository
         chatRepository.observeReadStatus(currentUserUid: user?.uid ?? "", receiver: receiver, isGroupChat: isGroupChat) { [weak self] readStatus in
             self?.readStatus = readStatus
         }

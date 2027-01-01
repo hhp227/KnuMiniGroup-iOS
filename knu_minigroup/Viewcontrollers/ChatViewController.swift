@@ -80,7 +80,7 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        viewModel = ChatViewModel(receiver: receiver, isGroupChat: isGroupChat)
+        viewModel = InjectorUtils.provideChatViewModel(receiver: receiver, isGroupChat: isGroupChat)
         title = chatName ?? "채팅"
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), style: .plain, target: self, action: #selector(reportMenuClick))
 

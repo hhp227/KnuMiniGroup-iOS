@@ -31,13 +31,14 @@ class GroupInfoViewModel {
 
     private let preferenceManager = PreferenceManager.shared
 
-    private let userRemoteDataSource = UserRemoteDataSource()
+    private let userRepository: UserRepository
 
-    init(groupItem: GroupItem, key: String, buttonType: Int) {
+    init(groupItem: GroupItem, key: String, buttonType: Int, userRepository: UserRepository) {
         self.groupItem = groupItem
         self.key = key
         self.buttonType = buttonType
         self.author = groupItem.author
+        self.userRepository = userRepository
         fetchAuthorName()
     }
 
@@ -46,7 +47,7 @@ class GroupInfoViewModel {
         guard let authorUid = groupItem.authorUid, !authorUid.isEmpty else {
             return
         }
-        userRemoteDataSource.getUserName(uid: authorUid) { [weak self] result in
+        userRepository.getUserName(uid: authorUid) { [weak self] result in
             if case .success(let name) = result, let name = name, !name.isEmpty {
                 self?.author = name
             }

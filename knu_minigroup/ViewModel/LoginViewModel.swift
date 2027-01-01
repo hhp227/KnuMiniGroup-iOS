@@ -22,7 +22,11 @@ class LoginViewModel {
     // 자동 로그인 실패(세션 없음) — 로그인 화면에 머무른다
     @Published private(set) var autoLoginFailed = false
 
-    private let authRepository = AuthRepository()
+    private let authRepository: AuthRepository
+
+    init(authRepository: AuthRepository) {
+        self.authRepository = authRepository
+    }
 
     func login(id: String, password: String) {
         if !id.isEmpty && !password.isEmpty {

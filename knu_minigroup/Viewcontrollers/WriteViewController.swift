@@ -44,7 +44,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        viewModel = CreateArticleViewModel(groupId: groupId, groupKey: groupKey, articleKey: articleKey)
+        viewModel = InjectorUtils.provideCreateArticleViewModel(groupId: groupId, groupKey: groupKey, articleKey: articleKey)
         // 글 항목 다음부터가 첨부이므로, 저장된 위치(앞에 있는 이미지 수)에 하나를 더한 자리에 넣는다
         if let youTubeItem = youTubeItem {
             contents.insert(WriteItem.VideoItem(youTubeItem), at: min(max(youTubeItem.position, 0) + 1, contents.count))

@@ -30,11 +30,12 @@ class Tab2ViewModel {
 
     private let preferenceManager = PreferenceManager.shared
 
-    private let scheduleRepository = ScheduleRepository()
+    private let scheduleRepository: ScheduleRepository
 
-    init(groupKey: String, isAdmin: Bool) {
+    init(groupKey: String, isAdmin: Bool, scheduleRepository: ScheduleRepository) {
         self.groupKey = groupKey
         self.isAdmin = isAdmin
+        self.scheduleRepository = scheduleRepository
     }
 
     func previousMonth() {

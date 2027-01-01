@@ -47,7 +47,7 @@ class ArticleViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        viewModel = ArticleViewModel(groupId: pendingGroupId, groupKey: pendingGroupKey, articleKey: pendingArticleKey)
+        viewModel = InjectorUtils.provideArticleViewModel(groupId: pendingGroupId, groupKey: pendingGroupKey, articleKey: pendingArticleKey)
         collectionView.delegate = self
         collectionView.dataSource = self
         inputTextView.delegate = self
@@ -394,7 +394,7 @@ class UpdateReplyViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
 
     init(articleKey: String, replyKey: String, reply: String) {
-        self.viewModel = UpdateReplyViewModel(articleKey: articleKey, replyKey: replyKey)
+        self.viewModel = InjectorUtils.provideUpdateReplyViewModel(articleKey: articleKey, replyKey: replyKey)
         self.initialReply = reply
         super.init(nibName: nil, bundle: nil)
         title = "댓글 수정"

@@ -31,9 +31,9 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
 
     var cellMarginSize = 16.0
 
-    private let viewModel = MainViewModel()
+    private let viewModel = InjectorUtils.provideMainViewModel()
 
-    private let notificationViewModel = NotificationViewModel()
+    private let notificationViewModel = InjectorUtils.provideNotificationViewModel()
 
     private let notificationButton = UIButton(type: .system)
 

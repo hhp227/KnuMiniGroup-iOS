@@ -19,7 +19,11 @@ class StudentMealViewModel {
 
     @Published private(set) var message: String?
 
-    private let mealRepository = MealRepository()
+    private let mealRepository: MealRepository
+
+    init(mealRepository: MealRepository) {
+        self.mealRepository = mealRepository
+    }
 
     func fetchMealList(id: Int) {
         mealRepository.getStudentMealList(id: id) { [weak self] result in

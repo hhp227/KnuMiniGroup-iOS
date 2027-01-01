@@ -14,7 +14,7 @@ class NotificationViewController: UIViewController, UITableViewDelegate, UITable
 
     private let tableView = UITableView()
 
-    private let viewModel = NotificationViewModel()
+    private let viewModel = InjectorUtils.provideNotificationViewModel()
 
     private var cancellables = Set<AnyCancellable>()
 

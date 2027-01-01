@@ -22,7 +22,7 @@ class Tab3ViewController: TabViewController, UICollectionViewDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        viewModel = Tab3ViewModel(groupKey: groupKey)
+        viewModel = InjectorUtils.provideTab3ViewModel(groupKey: groupKey)
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.contentInsetAdjustmentBehavior = .never

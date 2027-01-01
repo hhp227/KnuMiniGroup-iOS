@@ -38,6 +38,10 @@ class UserRepository {
         userRemoteDataSource.getMemberInfo(uid: uid, callback: callback)
     }
 
+    func getUserName(uid: String, callback: @escaping Callback<String?>) {
+        userRemoteDataSource.getUserName(uid: uid, callback: callback)
+    }
+
     func getUserList(limit: Int, callback: @escaping Callback<[(key: String, value: MemberItem)]>) {
         userRemoteDataSource.getUserList(limit: limit, callback: callback)
     }

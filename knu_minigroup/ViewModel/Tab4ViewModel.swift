@@ -21,7 +21,7 @@ class Tab4ViewModel {
 
     let key: String
 
-    private let groupRepository = GroupRepository()
+    private let groupRepository: GroupRepository
 
     private let preferenceManager = PreferenceManager.shared
 
@@ -29,10 +29,11 @@ class Tab4ViewModel {
         return preferenceManager.user
     }
 
-    init(isAdmin: Bool, groupId: String, key: String) {
+    init(isAdmin: Bool, groupId: String, key: String, groupRepository: GroupRepository) {
         self.isAdmin = isAdmin
         self.groupId = groupId
         self.key = key
+        self.groupRepository = groupRepository
     }
 
     func deleteGroup() {
