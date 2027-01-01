@@ -21,10 +21,14 @@ class DrawerViewController: UITableViewController {
     // "chair"는 iOS 16(SF Symbols 4)부터라 iOS 15에선 미표시 — 도서관 좌석은 studentdesk 사용
     var menuIcons = ["house", "doc.text", "clock", "studentdesk", "bus", "fork.knife", "bubble.left.and.bubble.right", "rectangle.portrait.and.arrow.right"]
 
+    // 지금 보고 있는 화면의 메뉴. 처음에는 메인화면이다
+    private var selectedRow = 0
+
     private var cancellables = Set<AnyCancellable>()
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        clearsSelectionOnViewWillAppear = false
         // Android DrawerLayout처럼 헤더의 레드 배경이 상태바 뒤 최상단까지 차도록
         tableView.contentInsetAdjustmentBehavior = .never
         // iOS 15가 섹션 헤더 위에 넣는 기본 패딩 제거 — 프로필 헤더 위 흰 띠의 원인
@@ -40,7 +44,7 @@ class DrawerViewController: UITableViewController {
         NotificationCenter.default.publisher(for: PreferenceManager.userDidChangeNotification)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.tableView.reloadData()
+                self?.reloadMenu()
             }
             .store(in: &cancellables)
     }
@@ -65,7 +69,13 @@ class DrawerViewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // 로그인 직후에도 프로필 헤더가 현재 사용자로 갱신되도록
+        reloadMenu()
+    }
+
+    // reloadData는 선택 표시를 지우므로 다시 선택한다
+    private func reloadMenu() {
         tableView.reloadData()
+        tableView.selectRow(at: IndexPath(row: selectedRow, section: 0), animated: false, scrollPosition: .none)
     }
 
     // MARK: - Table view data source
@@ -91,6 +101,13 @@ class DrawerViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         guard let drawerController = parent as? DrawerController else { return }
 
+        // 이미 보고 있는 메뉴면 다시 불러오지 않는다. 그 안에서 연 화면이 있으면 첫 화면으로 돌아간다
+        if indexPath.row == selectedRow {
+            (drawerController.mainViewController as? UINavigationController)?.popToRootViewController(animated: false)
+            drawerController.setDrawerState(.closed, animated: true)
+            return
+        }
+        selectedRow = indexPath.row
         switch indexPath.row {
         case 0:
             drawerController.mainViewController = storyboard?.instantiateViewController(withIdentifier: "mainNav") as! UINavigationController
