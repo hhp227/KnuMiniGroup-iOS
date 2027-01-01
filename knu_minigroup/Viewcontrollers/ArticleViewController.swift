@@ -45,6 +45,12 @@ class ArticleViewController: UIViewController {
     // 댓글 추가/삭제 후 성공 응답($replyItemList 갱신)이 오면 피드에 전파하기 위한 플래그
     private var hasReplyChanged = false
 
+    // 첨부 이미지 URL별 세로/가로 비율 — 받은 이미지의 비율로 본문 높이를 정한다
+    private var imageRatios = [String: CGFloat]()
+
+    // 맨 아래로 내려간 뒤 사용자가 스크롤하기 전까지는, 이미지를 받아 본문이 길어져도 맨 아래에 머문다
+    private var staysAtBottom = false
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = InjectorUtils.provideArticleViewModel(groupId: pendingGroupId, groupKey: pendingGroupKey, articleKey: pendingArticleKey)
@@ -184,8 +190,27 @@ class ArticleViewController: UIViewController {
                     let lastItem = self.collectionView.numberOfItems(inSection: 0) - 1
 
                     self.collectionView.scrollToItem(at: IndexPath(item: lastItem, section: 0), at: .bottom, animated: true)
+                    self.staysAtBottom = true
                     if lastItem > 0 {
                         self.scrollsToBottom = false
+                    }
+                }
+            }
+        }
+    }
+
+    // 이미지를 받으면 본문 높이를 원본 비율에 맞춰 다시 잡는다. 재생 중인 영상이 끊기지 않도록 목록을 다시 읽지 않고 크기만 바꾼다
+    private func updateImageRatio(_ image: UIImage, for urlString: String) {
+        let ratio = ArticleDetailCollectionViewCell.ratio(of: image)
+
+        if imageRatios[urlString] != ratio {
+            imageRatios[urlString] = ratio
+            collectionView.collectionViewLayout.invalidateLayout()
+            if staysAtBottom {
+                DispatchQueue.main.async { [weak self] in
+                    if let self = self, self.staysAtBottom {
+                        self.collectionView.layoutIfNeeded()
+                        self.collectionView.scrollToItem(at: IndexPath(item: self.collectionView.numberOfItems(inSection: 0) - 1, section: 0), at: .bottom, animated: false)
                     }
                 }
             }
@@ -294,6 +319,10 @@ extension ArticleViewController: UITextViewExtensionDelegate {
 }
 
 extension ArticleViewController: UICollectionViewDelegate {
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        staysAtBottom = false
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         // 댓글 롱탭 대응 — 본인 댓글은 삭제, 다른 사람 댓글은 신고 (Android의 컨텍스트 메뉴 대응)
         guard indexPath.row > 0 else {
@@ -326,7 +355,10 @@ extension ArticleViewController: UICollectionViewDataSource {
                 fatalError()
             }
             if let articleItem = currentArticleItem {
-                cell.bind(articleItem, youTubePlayerView: youTubePlayerView)
+                cell.onImageLoaded = { [weak self] urlString, image in
+                    self?.updateImageRatio(image, for: urlString)
+                }
+                cell.bind(articleItem, imageRatios: imageRatios, youTubePlayerView: youTubePlayerView)
             }
             return cell
         }
@@ -364,7 +396,11 @@ extension ArticleViewController: UICollectionViewDelegateFlowLayout {
                 return CGSize(width: width, height: 220)
             }
             // Android article_detail처럼 본문(빈 값 숨김)+이미지 전부 나열 기준 가변 높이
-            return CGSize(width: width, height: ArticleDetailCollectionViewCell.height(for: item, width: width))
+            // 피드에서 이미 받아 둔 이미지는 처음부터 제 높이로 보여준다
+            for urlString in item.images where imageRatios[urlString] == nil {
+                imageRatios[urlString] = ImageLoader.shared.cachedImage(for: urlString).map(ArticleDetailCollectionViewCell.ratio(of:))
+            }
+            return CGSize(width: width, height: ArticleDetailCollectionViewCell.height(for: item, width: width, imageRatios: imageRatios))
         }
         // 댓글: 패딩 8 + 이름 18 + 본문 + 날짜 14 + 패딩 (ReplyCollectionViewCell 레이아웃과 동일 값)
         let reply = viewModel.replyItemList[indexPath.row - 1].value

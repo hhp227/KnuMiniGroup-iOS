@@ -49,6 +49,11 @@ class ImageLoader {
         }.resume()
     }
 
+    // 이미 받아 둔 이미지. 없으면 nil이다
+    func cachedImage(for urlString: String) -> UIImage? {
+        return cache.object(forKey: urlString as NSString)
+    }
+
     // 같은 URL의 이미지가 바뀌었을 때 캐시와 이미 떠 있는 화면을 함께 바꾼다
     func replace(_ image: UIImage, for urlString: String) {
         cache.setObject(image, forKey: urlString as NSString)

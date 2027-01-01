@@ -22,7 +22,13 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
 
     let contentTextView = UITextView()
 
+    // 첨부 이미지를 받으면 URL과 함께 알려준다
+    var onImageLoaded: ((String, UIImage) -> Void)?
+
     private var articleImageViews = [UIImageView]()
+
+    // 이미지 URL별 세로/가로 비율. 아직 받지 못한 이미지는 없다
+    private var imageRatios = [String: CGFloat]()
 
     // 화면이 하나만 만들어 넘겨준다. 셀이 다시 만들어져도 재생이 끊기지 않는다
     private var youTubePlayerView: YouTubePlayerView?
@@ -33,6 +39,9 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
 
     // Android article_detail.xml: 마진 10 + 패딩 5 = 15, 아바타 45, 본문 위 10/아래 5, 이미지 위 10
     private static let horizontalInset: CGFloat = 15
+
+    // 이미지를 받기 전의 자리와 유튜브 영상에 쓰는 비율
+    private static let defaultRatio: CGFloat = 9 / 16
 
     private static let contentFont = UIFont.systemFont(ofSize: 14)
 
@@ -73,9 +82,10 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         contentView.addSubview(separatorView)
     }
 
-    func bind(_ articleItem: ArticleItem, youTubePlayerView: YouTubePlayerView) {
+    func bind(_ articleItem: ArticleItem, imageRatios: [String: CGFloat], youTubePlayerView: YouTubePlayerView) {
         setupViews()
         self.articleItem = articleItem
+        self.imageRatios = imageRatios
 
         titleLabel.text = (articleItem.title ?? "") + " - " + (articleItem.name ?? "")
         dateLabel.text = articleItem.date
@@ -94,7 +104,13 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         for (index, imageView) in articleImageViews.enumerated() {
             imageView.isHidden = index >= articleItem.images.count
             if index < articleItem.images.count {
-                imageView.loadImage(articleItem.images[index])
+                let urlString = articleItem.images[index]
+
+                imageView.loadImage(urlString, onLoaded: { [weak self] image in
+                    self?.imageRatios[urlString] = Self.ratio(of: image)
+                    self?.setNeedsLayout()
+                    self?.onImageLoaded?(urlString, image)
+                })
             }
         }
         if let videoId = articleItem.youtube?.videoId {
@@ -108,7 +124,7 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         setNeedsLayout()
     }
 
-    // height(for:width:)와 동일한 수치로 프레임을 계산한다
+    // height(for:width:imageRatios:)와 동일한 수치로 프레임을 계산한다
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = contentView.bounds.width
@@ -129,34 +145,41 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         } else {
             contentTextView.isHidden = true
         }
-        for attachmentView in attachmentViews {
+        for attachment in attachments {
+            let attachmentHeight = Self.attachmentHeight(width: width, ratio: attachment.ratio)
+
             y += 10
-            attachmentView.frame = CGRect(x: Self.horizontalInset, y: y, width: width - Self.horizontalInset * 2, height: Self.imageHeight(width: width))
-            y += Self.imageHeight(width: width)
+            attachment.view.frame = CGRect(x: Self.horizontalInset, y: y, width: width - Self.horizontalInset * 2, height: attachmentHeight)
+            y += attachmentHeight
         }
         separatorView.frame = CGRect(x: 0, y: contentView.bounds.height - 0.5, width: width, height: 0.5)
     }
 
     // 유튜브 영상은 글을 쓸 때 정한 위치(앞에 놓이는 이미지 수)에 둔다. 이미지가 줄어 위치가 이미지 수를 넘으면 맨 뒤에 둔다
-    private var attachmentViews: [UIView] {
-        var views: [UIView] = articleImageViews.filter { !$0.isHidden }
+    private var attachments: [(view: UIView, ratio: CGFloat)] {
+        var attachments: [(view: UIView, ratio: CGFloat)] = zip(articleImageViews, articleItem?.images ?? []).map { imageView, urlString in
+            (view: imageView, ratio: imageRatios[urlString] ?? Self.defaultRatio)
+        }
 
         if let youTubePlayerView = youTubePlayerView {
-            views.insert(youTubePlayerView, at: min(max(articleItem?.youtube?.position ?? 0, 0), views.count))
+            attachments.insert((view: youTubePlayerView, ratio: Self.defaultRatio), at: min(max(articleItem?.youtube?.position ?? 0, 0), attachments.count))
         }
-        return views
+        return attachments
     }
 
     // 셀 전체 높이 — layoutSubviews와 동일 수식 유지
-    static func height(for item: ArticleItem, width: CGFloat) -> CGFloat {
+    static func height(for item: ArticleItem, width: CGFloat, imageRatios: [String: CGFloat]) -> CGFloat {
         var height: CGFloat = 10 + 45
 
         if let content = item.content, !content.isEmpty {
             height += 10 + textHeight(content, width: width - horizontalInset * 2) + 5
         }
-        let attachmentCount = item.images.count + (item.youtube?.videoId != nil ? 1 : 0)
-
-        height += CGFloat(attachmentCount) * (10 + imageHeight(width: width))
+        for urlString in item.images {
+            height += 10 + attachmentHeight(width: width, ratio: imageRatios[urlString] ?? defaultRatio)
+        }
+        if item.youtube?.videoId != nil {
+            height += 10 + attachmentHeight(width: width, ratio: defaultRatio)
+        }
         return height + 12
     }
 
@@ -164,8 +187,12 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         return ceil((text as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: contentFont], context: nil).height)
     }
 
-    // Android는 원본 비율(adjustViewBounds) — 로드 전 높이를 알 수 없어 16:9 고정 (피드 카드와 동일 방침)
-    private static func imageHeight(width: CGFloat) -> CGFloat {
-        return floor((width - horizontalInset * 2) * 9 / 16)
+    // Android adjustViewBounds 대응 — 폭은 화면에 맞추고 높이는 원본 비율을 따른다
+    static func ratio(of image: UIImage) -> CGFloat {
+        return image.size.width > 0 && image.size.height > 0 ? image.size.height / image.size.width : defaultRatio
+    }
+
+    private static func attachmentHeight(width: CGFloat, ratio: CGFloat) -> CGFloat {
+        return floor(max(0, width - horizontalInset * 2) * ratio)
     }
 }
