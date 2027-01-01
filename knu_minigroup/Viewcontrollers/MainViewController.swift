@@ -71,6 +71,11 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         viewModel.fetchGroupList()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        showUpdateAlertIfNeeded()
+    }
+
     @IBAction func barButtonItemClick(_ sender: UIBarButtonItem) {
         if let drawerController = navigationController?.parent as? DrawerController {
             drawerController.setDrawerState(.opened, animated: true)
@@ -171,6 +176,25 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
         collectionView.refreshControl = refreshControl
     }
 
+    // 다른 화면이나 창이 떠 있으면 알림창을 띄울 수 없으므로 이 화면으로 돌아왔을 때 다시 시도한다
+    private func showUpdateAlertIfNeeded() {
+        guard let update = viewModel.availableUpdate, viewIfLoaded?.window != nil, presentedViewController == nil else {
+            return
+        }
+        let alertController = UIAlertController(title: "업데이트 안내", message: "새로운 버전이 나왔습니다.\n지금 업데이트하시겠습니까?", preferredStyle: .alert)
+        let updateAction = UIAlertAction(title: "업데이트", style: .default) { [weak self] _ in
+            self?.viewModel.clearAvailableUpdate()
+            UIApplication.shared.open(update.storeURL)
+        }
+
+        alertController.addAction(UIAlertAction(title: "나중에", style: .cancel) { [weak self] _ in
+            self?.viewModel.postponeUpdate(update)
+        })
+        alertController.addAction(updateAction)
+        alertController.preferredAction = updateAction
+        present(alertController, animated: true)
+    }
+
     private func observeViewModel() {
         notificationViewModel.$notificationItemList
             .receive(on: DispatchQueue.main)
@@ -211,6 +235,12 @@ class MainViewController: UIViewController, UITabBarDelegate, UICollectionViewDa
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.collectionView.reloadData()
+            }
+            .store(in: &cancellables)
+        viewModel.$availableUpdate
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.showUpdateAlertIfNeeded()
             }
             .store(in: &cancellables)
         viewModel.$message

@@ -89,7 +89,8 @@ enum InjectorUtils {
             groupRepository: GroupRepository(),
             articleRepository: ArticleRepository(),
             nativeAdRepository: NativeAdRepository(),
-            authRepository: AuthRepository()
+            authRepository: AuthRepository(),
+            appUpdateRepository: AppUpdateRepository()
         )
     }
 

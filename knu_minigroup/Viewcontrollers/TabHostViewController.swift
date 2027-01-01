@@ -407,6 +407,14 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
     func didMoveToPage(_ controller: UIViewController, index: Int) {
         selectedTabIndex = index
         fab.isHidden = index > 1
+        if let scrollView = (controller as? TabViewController)?.contentScrollView {
+            // 스크롤 변화량을 이전 탭의 위치와 비교하지 않도록 기준을 옮겨온 탭으로 바꾼다
+            lastTabScrollViewOffset = scrollView.contentOffset
+            // 옮겨간 탭의 목록이 중간에 있으면 헤더를 접어 목록 위치와 맞춘다
+            if scrollView.contentOffset.y > -scrollView.adjustedContentInset.top + 0.5 {
+                collapseHeader()
+            }
+        }
     }
     
     // 헤더 height는 headerContainer.bottomAnchor == tabMenuContainer.topAnchor + 탭 바 높이 제약으로 Auto Layout이

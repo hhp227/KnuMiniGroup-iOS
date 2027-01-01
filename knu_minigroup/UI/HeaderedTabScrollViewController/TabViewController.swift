@@ -18,6 +18,11 @@ open class TabViewController: UIViewController, TabScrollViewDelegate {
     // 드래그/디셀러레이션이 끝나 스크롤이 완전히 멈춘 시점에만 호출 (헤더 snap 트리거용)
     var settledScrollDelegateFunc: ((UIScrollView) -> Void)?
 
+    // 탭의 내용을 담은 스크롤 뷰. 화면이 아직 만들어지지 않았으면 nil이다
+    var contentScrollView: UIScrollView? {
+        return nil
+    }
+
     open override func viewDidLoad() {
         super.viewDidLoad()
     }

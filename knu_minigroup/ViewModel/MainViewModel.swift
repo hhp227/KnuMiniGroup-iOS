@@ -28,6 +28,9 @@ class MainViewModel {
 
     @Published private(set) var nativeAd: NativeAd?
 
+    // 사용자에게 알려야 할 새 버전
+    @Published private(set) var availableUpdate: AppUpdate?
+
     @Published private(set) var message: String?
 
     // 최초 로딩(성공) 완료 여부 — 완료 전에는 빈 목록을 "그룹 없음"으로 판단하지 않는다
@@ -50,6 +53,8 @@ class MainViewModel {
 
     private let authRepository: AuthRepository
 
+    private let appUpdateRepository: AppUpdateRepository
+
     var user: User? {
         return preferenceManager.user
     }
@@ -67,13 +72,34 @@ class MainViewModel {
     init(groupRepository: GroupRepository,
          articleRepository: ArticleRepository,
          nativeAdRepository: NativeAdRepository,
-         authRepository: AuthRepository) {
+         authRepository: AuthRepository,
+         appUpdateRepository: AppUpdateRepository) {
         self.groupRepository = groupRepository
         self.articleRepository = articleRepository
         self.nativeAdRepository = nativeAdRepository
         self.authRepository = authRepository
+        self.appUpdateRepository = appUpdateRepository
         // 앱 재실행 시 서버 응답을 기다리지 않고 마지막 목록을 즉시 표시
         groupItemList = groupRepository.getCachedJoinedGroupList(uid: user?.uid)
+        fetchAvailableUpdate()
+    }
+
+    func clearAvailableUpdate() {
+        availableUpdate = nil
+    }
+
+    func postponeUpdate(_ update: AppUpdate) {
+        appUpdateRepository.postpone(update)
+        clearAvailableUpdate()
+    }
+
+    // 업데이트 안내는 부가 기능이라 확인하지 못해도 알리지 않는다
+    private func fetchAvailableUpdate() {
+        appUpdateRepository.getAvailableUpdate { [weak self] result in
+            if case .success(let update) = result {
+                self?.availableUpdate = update
+            }
+        }
     }
 
     func fetchGroupList() {

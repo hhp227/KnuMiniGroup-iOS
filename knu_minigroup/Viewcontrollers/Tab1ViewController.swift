@@ -35,6 +35,10 @@ class Tab1ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
     private let refreshTimeout: TimeInterval = 10
 
+    override var contentScrollView: UIScrollView? {
+        return collectionView
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = InjectorUtils.provideTab1ViewModel(groupId: groupId, groupKey: groupKey)

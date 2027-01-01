@@ -29,6 +29,10 @@ class Tab4ViewController: TabViewController {
 
     private var cancellables = Set<AnyCancellable>()
 
+    override var contentScrollView: UIScrollView? {
+        return scrollView
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         scrollView.delegate = self

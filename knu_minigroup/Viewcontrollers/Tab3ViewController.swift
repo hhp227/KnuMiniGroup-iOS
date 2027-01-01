@@ -20,6 +20,10 @@ class Tab3ViewController: TabViewController, UICollectionViewDelegate {
 
     private var cancellables = Set<AnyCancellable>()
 
+    override var contentScrollView: UIScrollView? {
+        return collectionView
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = InjectorUtils.provideTab3ViewModel(groupKey: groupKey)

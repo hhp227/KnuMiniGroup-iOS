@@ -26,6 +26,10 @@ class Tab2ViewController: TabViewController, UICollectionViewDelegate, UICollect
 
     private var cancellables = Set<AnyCancellable>()
 
+    override var contentScrollView: UIScrollView? {
+        return collectionView
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewModel = InjectorUtils.provideTab2ViewModel(groupKey: groupKey, isAdmin: isAdmin)
