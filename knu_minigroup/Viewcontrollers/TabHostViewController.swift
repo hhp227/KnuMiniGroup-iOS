@@ -33,7 +33,7 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
 
     private let logoImageView = UIImageView(image: UIImage(named: "knu_sotong"))
 
-    private let gradientLayer = CAGradientLayer()
+    private let gradientView = HeaderGradientView()
 
     // Android CollapsingToolbarLayout의 contentScrim(?attr/colorPrimary) 대응 — 완전히 접히면 불투명해진다
     private let scrimView = UIView()
@@ -185,9 +185,8 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         logoImageView.contentMode = .scaleAspectFit
         headerContainer.addSubview(logoImageView)
         // Android bg_gradient(angle 270): 상단 50% 블랙 → 중앙 투명 → 하단 25% 블랙. 로고 위에 얹혀야 하므로 addSubview(logoImageView) 다음에 추가
-        gradientLayer.colors = [UIColor.black.withAlphaComponent(0.5).cgColor, UIColor.clear.cgColor, UIColor.black.withAlphaComponent(0.25).cgColor]
-        gradientLayer.locations = [0, 0.5, 1]
-        headerContainer.layer.addSublayer(gradientLayer)
+        gradientView.translatesAutoresizingMaskIntoConstraints = false
+        headerContainer.addSubview(gradientView)
         updateHeaderImage()
         // contentScrim: 평소 투명, 완전히 접히면 불투명 red로 덮여 헤더가 접힌 툴바처럼 보인다 (이미지 유무와 무관하게 항상 동작)
         scrimView.translatesAutoresizingMaskIntoConstraints = false
@@ -205,6 +204,10 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             logoImageView.centerYAnchor.constraint(equalTo: headerContainer.centerYAnchor, constant: -tabBarHeight / 2),
             logoImageView.widthAnchor.constraint(equalToConstant: 170),
             logoImageView.heightAnchor.constraint(equalToConstant: 80),
+            gradientView.topAnchor.constraint(equalTo: headerContainer.topAnchor),
+            gradientView.leadingAnchor.constraint(equalTo: headerContainer.leadingAnchor),
+            gradientView.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor),
+            gradientView.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor),
             scrimView.topAnchor.constraint(equalTo: headerContainer.topAnchor),
             scrimView.leadingAnchor.constraint(equalTo: headerContainer.leadingAnchor),
             scrimView.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor),
@@ -216,7 +219,7 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
         let hasGroupImage = groupImage.map { !$0.isEmpty && !$0.contains("share_nophoto") } ?? false
 
         logoImageView.isHidden = hasGroupImage
-        gradientLayer.isHidden = !hasGroupImage
+        gradientView.isHidden = !hasGroupImage
         if hasGroupImage {
             headerImageView.loadImage(groupImage)
         }
@@ -243,7 +246,6 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        gradientLayer.frame = headerContainer.bounds
         // 탭 컨테이너는 top/bottom 제약에 따라 헤더 접힘만큼 높이가 변한다.
         // 수동 프레임 기반인 각 탭 페이지도 실제 컨테이너 크기에 맞춰 갱신한다.
         let tabSize = tabMenuContainer.bounds.size
@@ -485,6 +487,33 @@ class TabHostViewController: UIViewController, TabLayoutDelegate {
             self.headerDidScroll(minY: self.headerHeight, maxY: self.navBarOffset(), currentY: target)
             self.view.layoutIfNeeded()
         }
+    }
+}
+
+// 헤더 사진 위에 얹는 그라데이션. 따로 붙인 CALayer는 크기가 바뀔 때마다 기본 애니메이션이 걸려 헤더보다 늦게 접히므로,
+// 뷰 자신의 레이어로 그려 오토레이아웃을 따라 헤더와 함께 접히게 한다
+private final class HeaderGradientView: UIView {
+    override class var layerClass: AnyClass {
+        return CAGradientLayer.self
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupGradient()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupGradient()
+    }
+
+    private func setupGradient() {
+        isUserInteractionEnabled = false
+        guard let gradientLayer = layer as? CAGradientLayer else {
+            return
+        }
+        gradientLayer.colors = [UIColor.black.withAlphaComponent(0.5).cgColor, UIColor.clear.cgColor, UIColor.black.withAlphaComponent(0.25).cgColor]
+        gradientLayer.locations = [0, 0.5, 1]
     }
 }
 
