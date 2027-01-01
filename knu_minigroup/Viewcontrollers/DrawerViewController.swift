@@ -837,8 +837,6 @@ class ProfileViewController: UIViewController {
         cardStackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
         cardStackView.addArrangedSubview(makeInfoRow(label: "아이디", value: user?.userId))
         cardStackView.addArrangedSubview(makeRowDivider())
-        cardStackView.addArrangedSubview(makeInfoRow(label: "접속 IP", value: user?.userIp))
-        cardStackView.addArrangedSubview(makeRowDivider())
         cardStackView.addArrangedSubview(makeInfoRow(label: "캠퍼스", value: user?.campus))
         cardStackView.addArrangedSubview(makeCaption("기본 정보"))
         cardStackView.addArrangedSubview(makeInfoRow(label: "이름", value: user?.name))
