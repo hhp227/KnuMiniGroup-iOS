@@ -389,6 +389,34 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
         sendButton.isEnabled = !viewModel.isSending
     }
 
+    // 지금 보고 있는 메시지와 화면에서의 위치. 맨 위에 있던 메시지는 날짜와 이름이 사라져 높이가 바뀔 수 있으므로 그다음 메시지를 기준으로 삼는다
+    private func scrollAnchor() -> (key: String, top: CGFloat)? {
+        guard let firstVisibleRow = tableView.indexPathsForVisibleRows?.first?.row, displayItemList.indices.contains(firstVisibleRow + 1) else {
+            return nil
+        }
+        let firstVisibleRect = tableView.rectForRow(at: IndexPath(row: firstVisibleRow, section: 0))
+
+        return (displayItemList[firstVisibleRow + 1].key, firstVisibleRect.maxY - tableView.contentOffset.y)
+    }
+
+    private func restoreScrollPosition(_ scrollAnchor: (key: String, top: CGFloat)) {
+        guard let row = displayItemList.firstIndex(where: { $0.key == scrollAnchor.key }) else {
+            return
+        }
+        // 새로 보이는 행은 그려져야 실제 높이를 알 수 있으므로 위치가 맞을 때까지 몇 번 다시 맞춘다
+        for _ in 0..<3 {
+            let minOffset = -tableView.adjustedContentInset.top
+            let maxOffset = max(minOffset, tableView.contentSize.height + tableView.adjustedContentInset.bottom - tableView.bounds.height)
+            let offset = min(max(tableView.rectForRow(at: IndexPath(row: row, section: 0)).minY - scrollAnchor.top, minOffset), maxOffset)
+
+            if abs(offset - tableView.contentOffset.y) < 0.5 {
+                break
+            }
+            tableView.contentOffset.y = offset
+            tableView.layoutIfNeeded()
+        }
+    }
+
     private func observeViewModel() {
         Publishers.CombineLatest(viewModel.$messageItemList, viewModel.$pendingItem)
             .receive(on: DispatchQueue.main)
@@ -397,17 +425,18 @@ class ChatViewController: UIViewController, UITableViewDelegate, UITableViewData
                     return
                 }
                 let messageItemList = self.viewModel.displayItemList
+                // 최초 로드/신규 메시지: 맨 아래로. 지난 메시지를 읽는 중이면 내가 보낸 메시지일 때만 내려간다
+                let scrollsToBottom = !messageItemList.isEmpty && messageItemList.last?.key != self.renderedLastKey
+                    && (!self.isJumpToBottomVisible || messageItemList.last?.value.from == self.viewModel.user?.uid)
+                let scrollAnchor = self.scrollAnchor()
 
                 self.displayItemList = messageItemList
                 self.tableView.reloadData()
-                if !messageItemList.isEmpty, messageItemList.last?.key != self.renderedLastKey {
-                    // 최초 로드/신규 메시지: 맨 아래로. 지난 메시지를 읽는 중이면 내가 보낸 메시지일 때만 내려간다
-                    if !self.isJumpToBottomVisible || messageItemList.last?.value.from == self.viewModel.user?.uid {
-                        self.tableView.scrollToRow(at: IndexPath(row: messageItemList.count - 1, section: 0), at: .bottom, animated: false)
-                    }
-                } else if self.renderedCount > 0, messageItemList.first?.key != self.renderedFirstKey, messageItemList.count > self.renderedCount {
-                    // 이전 페이지 로드: 기존 첫 메시지가 화면 위치를 유지하도록
-                    self.tableView.scrollToRow(at: IndexPath(row: messageItemList.count - self.renderedCount, section: 0), at: .top, animated: false)
+                if scrollsToBottom {
+                    self.tableView.scrollToRow(at: IndexPath(row: messageItemList.count - 1, section: 0), at: .bottom, animated: false)
+                } else if self.renderedCount > 0, messageItemList.first?.key != self.renderedFirstKey, messageItemList.count > self.renderedCount, let scrollAnchor = scrollAnchor {
+                    // 이전 페이지 로드: 보고 있던 메시지가 화면 위치를 유지하도록
+                    self.restoreScrollPosition(scrollAnchor)
                 }
                 self.renderedFirstKey = messageItemList.first?.key
                 self.renderedLastKey = messageItemList.last?.key
