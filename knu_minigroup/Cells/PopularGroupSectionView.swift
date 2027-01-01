@@ -70,9 +70,10 @@ class PopularGroupSectionView: UIView {
 class GroupCardPagerView: UIView {
     static let height: CGFloat = 200
 
-    // Android ViewPager의 좌우 padding 120px / pageMargin 30px에 대응하는 값 (px → pt)
-    private static let peek: CGFloat = 40
+    // 화면 폭에서 카드가 차지하는 비율 — Android ViewPager의 좌우 padding 120px을 폭 720px 기기에서 본 비율(480/720)
+    private static let cardWidthRatio: CGFloat = 2 / 3
 
+    // Android ViewPager의 pageMargin 30px에 대응하는 값 (px → pt)
     private static let spacing: CGFloat = 10
 
     // 첫 카드의 왼쪽과 마지막 카드의 오른쪽 여백 — 가입중인 그룹/새로운 소식 섹션의 좌우 여백(14)과 줄을 맞춘다
@@ -143,7 +144,7 @@ class GroupCardPagerView: UIView {
         guard let layout = collectionView.collectionViewLayout as? UICollectionViewFlowLayout else {
             return
         }
-        let itemSize = CGSize(width: max(0, bounds.width - Self.peek * 2), height: Self.height - Self.cardVerticalMargin * 2)
+        let itemSize = CGSize(width: floor(bounds.width * Self.cardWidthRatio), height: Self.height - Self.cardVerticalMargin * 2)
 
         if layout.itemSize != itemSize {
             layout.itemSize = itemSize
@@ -229,7 +230,7 @@ private class GroupCardCell: UICollectionViewCell {
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
         nameLabel.font = .boldSystemFont(ofSize: 20)
         nameLabel.textColor = .white
-        nameLabel.numberOfLines = 1
+        nameLabel.numberOfLines = 2
         contentView.addSubview(groupImageView)
         contentView.layer.addSublayer(gradientLayer)
         contentView.addSubview(nameLabel)
