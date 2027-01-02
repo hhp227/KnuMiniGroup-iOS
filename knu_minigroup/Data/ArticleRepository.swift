@@ -39,16 +39,28 @@ class ArticleRepository {
         articleRemoteDataSource.getArticleData(articleKey: articleKey, callback: callback)
     }
 
-    func addArticle(user: User, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, callback: @escaping Callback<String?>) {
-        articleRemoteDataSource.addArticle(user: user, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem, callback: callback)
+    func addArticle(user: User, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, pollItem: PollItem?, callback: @escaping Callback<String?>) {
+        articleRemoteDataSource.addArticle(user: user, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem, pollItem: pollItem, callback: callback)
     }
 
-    func setArticle(articleKey: String, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, callback: @escaping Callback<ArticleItem?>) {
-        articleRemoteDataSource.setArticle(articleKey: articleKey, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem, callback: callback)
+    func setArticle(articleKey: String, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, pollItem: PollItem?, callback: @escaping Callback<ArticleItem?>) {
+        articleRemoteDataSource.setArticle(articleKey: articleKey, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem, pollItem: pollItem, callback: callback)
     }
 
     func removeArticle(articleKey: String, callback: @escaping Callback<Bool>) {
         articleRemoteDataSource.removeArticle(articleKey: articleKey, callback: callback)
+    }
+
+    func observePoll(articleKey: String, callback: @escaping Callback<PollItem?>) {
+        articleRemoteDataSource.observePoll(articleKey: articleKey, callback: callback)
+    }
+
+    func removePollObserver() {
+        articleRemoteDataSource.removePollObserver()
+    }
+
+    func vote(articleKey: String, uid: String, pollCreatedAt: Int64, optionIndex: Int?, callback: @escaping Callback<Int?>) {
+        articleRemoteDataSource.vote(articleKey: articleKey, uid: uid, pollCreatedAt: pollCreatedAt, optionIndex: optionIndex, callback: callback)
     }
 
     func addArticleImage(cookie: String?, imageData: Data, callback: @escaping Callback<String>) {

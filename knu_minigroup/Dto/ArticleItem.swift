@@ -31,6 +31,8 @@ struct ArticleItem {
 
     var youtube: YouTubeItem?
 
+    var poll: PollItem?
+
     // 목록에 보여줄 대표 이미지. 유튜브 썸네일을 첫 이미지보다 우선한다
     var thumbnail: String? {
         return youtube?.thumbnail ?? images.first
@@ -55,6 +57,7 @@ struct ArticleItem {
         self.replyCount = dictionary["replyCount"] as? String
         self.images = dictionary["images"] as? [String] ?? []
         self.youtube = YouTubeItem(dictionary: dictionary["youtube"] as? [String: Any])
+        self.poll = PollItem(dictionary: dictionary["poll"] as? [String: Any])
         self.auth = dictionary["auth"] as? Bool ?? false
         self.timestamp = dictionary["timestamp"] as? Int64 ?? Int64(dictionary["timestamp"] as? Int ?? 0)
     }
@@ -69,6 +72,7 @@ struct ArticleItem {
         map["content"] = content
         map["images"] = images.isEmpty ? nil : images
         map["youtube"] = youtube?.dictionary
+        map["poll"] = poll?.dictionary
         map["timestamp"] = timestamp
         return map
     }

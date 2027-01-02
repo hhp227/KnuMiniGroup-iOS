@@ -26,6 +26,9 @@ class CreateArticleViewModel {
     // 첨부한 유튜브 영상. 보낼 때 contents에서 꺼낸다
     private var youTubeItem: YouTubeItem?
 
+    // 첨부한 투표. 보낼 때 contents에서 꺼낸다
+    private var pollItem: PollItem?
+
     private let articleRepository: ArticleRepository
 
     private let preferenceManager = PreferenceManager.shared
@@ -50,20 +53,22 @@ class CreateArticleViewModel {
             message = "제목을 입력하세요."
             return
         }
-        let hasVideo = contents.contains {
-            if case .VideoItem = $0 {
+        let hasVideoOrPoll = contents.contains {
+            switch $0 {
+            case .VideoItem, .PollAttachment:
                 return true
-            } else {
+            default:
                 return false
             }
         }
 
-        guard !content.isEmpty || hasVideo else {
+        guard !content.isEmpty || hasVideoOrPoll else {
             message = "내용을 입력하세요."
             return
         }
         isLoading = true
         youTubeItem = nil
+        pollItem = nil
         uploadImages(contents, uploaded: []) { [weak self] imageList in
             self?.submit(title: title, content: content, imageList: imageList)
         }
@@ -79,6 +84,9 @@ class CreateArticleViewModel {
             } else if case var .VideoItem(youTubeItem) = item {
                 youTubeItem.position = uploaded.count // 앞에서부터 처리하므로 지금까지 담긴 이미지 수가 곧 영상의 위치다
                 self.youTubeItem = youTubeItem
+                uploadImages(remaining, uploaded: uploaded, completion: completion)
+            } else if case let .PollAttachment(pollItem) = item {
+                self.pollItem = pollItem
                 uploadImages(remaining, uploaded: uploaded, completion: completion)
             } else if case let .ImageItem(image) = item, let imageData = image.jpegData(compressionQuality: 0.8) {
                 articleRepository.addArticleImage(cookie: preferenceManager.user?.uid, imageData: imageData) { [weak self] result in
@@ -105,7 +113,7 @@ class CreateArticleViewModel {
             return
         }
         if let articleKey = articleKey {
-            articleRepository.setArticle(articleKey: articleKey, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem) { [weak self] result in
+            articleRepository.setArticle(articleKey: articleKey, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem, pollItem: pollItem) { [weak self] result in
                 switch result {
                 case .loading:
                     break
@@ -118,7 +126,7 @@ class CreateArticleViewModel {
                 }
             }
         } else {
-            articleRepository.addArticle(user: user, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem) { [weak self] result in
+            articleRepository.addArticle(user: user, title: title, content: content, imageList: imageList, youTubeItem: youTubeItem, pollItem: pollItem) { [weak self] result in
                 switch result {
                 case .loading:
                     break

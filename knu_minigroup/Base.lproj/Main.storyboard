@@ -516,8 +516,21 @@
                                             <action selector="actionVideo:" destination="Xh4-vy-YDk" eventType="touchUpInside" id="fLj-Aa-a0u"/>
                                         </connections>
                                     </button>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Pl7-vT-b0n">
+                                        <rect key="frame" x="88" y="0.0" width="44" height="44"/>
+                                        <accessibility key="accessibilityConfiguration" label="투표"/>
+                                        <color key="tintColor" systemColor="systemGrayColor"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="44" id="h1d-pl-g44"/>
+                                            <constraint firstAttribute="width" constant="44" id="w1d-pl-g44"/>
+                                        </constraints>
+                                        <state key="normal" image="chart.bar" catalog="system"/>
+                                        <connections>
+                                            <action selector="actionPoll:" destination="Xh4-vy-YDk" eventType="touchUpInside" id="pLa-Ct-v0t"/>
+                                        </connections>
+                                    </button>
                                     <view opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Sp4-ce-r00" userLabel="Spacer">
-                                        <rect key="frame" x="88" y="0.0" width="326" height="44"/>
+                                        <rect key="frame" x="132" y="0.0" width="282" height="44"/>
                                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                     </view>
                                 </subviews>
@@ -1316,6 +1329,7 @@
         <image name="line.3.horizontal" catalog="system" width="128" height="64"/>
         <image name="magnifyingglass" catalog="system" width="128" height="115"/>
         <image name="person.2.fill" catalog="system" width="128" height="80"/>
+        <image name="chart.bar" catalog="system" width="128" height="93"/>
         <image name="photo" catalog="system" width="128" height="103"/>
         <image name="plus" catalog="system" width="128" height="113"/>
         <image name="user_image_view_circle" width="100" height="100"/>

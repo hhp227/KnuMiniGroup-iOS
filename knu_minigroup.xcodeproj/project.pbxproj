@@ -31,6 +31,7 @@
 		0A236E8925F6638300C30737 /* ArticleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A236E8825F6638300C30737 /* ArticleViewController.swift */; };
 		0A25BED026651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */; };
 		C1D2E3F4A5B600450022AABB /* YouTubePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */; };
+		D2E3F4A5B6C7000000000076 /* PollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000075 /* PollView.swift */; };
 		0A27191026175426009D919B /* WriteInputTextTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A27190F26175426009D919B /* WriteInputTextTableViewCell.swift */; };
 		0A28F36E2610BBBC00A89069 /* TimetableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A28F36D2610BBBC00A89069 /* TimetableViewController.swift */; };
 		0A2BEC7F28C346ED002610A8 /* RadioButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2BEC7E28C346ED002610A8 /* RadioButton.swift */; };
@@ -62,6 +63,7 @@
 		0AAD5B08251A57A400B77FDA /* MainCollectionReusableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AAD5B07251A57A400B77FDA /* MainCollectionReusableView.swift */; };
 		C1D2E3F4A5B60011002233BB /* PopularGroupSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60011002233AA /* PopularGroupSectionView.swift */; };
 		0ACEE73D2604E1C500A4D4C8 /* WriteViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACEE73C2604E1C500A4D4C8 /* WriteViewController.swift */; };
+		D2E3F4A5B6C7000000000078 /* PollEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000077 /* PollEditViewController.swift */; };
 		0AD204D1265D481F00D24E66 /* ReplyItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD204D0265D481F00D24E66 /* ReplyItem.swift */; };
 		0ADEF76825E25A010000F12D /* TabViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ADEF76725E25A010000F12D /* TabViewController.swift */; };
 		0AF3F4BB2517940F0005D5E3 /* FindViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AF3F4BA2517940F0005D5E3 /* FindViewController.swift */; };
@@ -126,6 +128,7 @@
 		928B0B8BD0A53FD527E494EC /* FindGroupViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1146C063F8FCED8104452B30 /* FindGroupViewModel.swift */; };
 		98D4E658EA20DB8CE5BBC07A /* ArticleRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE7CEE2C55959BEA6805B8C5 /* ArticleRepository.swift */; };
 		997BFEEB54832DFD0A4AB850 /* YouTubeItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */; };
+		D2E3F4A5B6C7000000000074 /* PollItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C7000000000073 /* PollItem.swift */; };
 		9BDEAEFF09B349C0CA97F9BB /* GroupInfoViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0DBAAF8C6C7B626ACEBBD6 /* GroupInfoViewController.swift */; };
 		9CB2061C6268235E30BEF26F /* UpdateReplyViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2413D07068E3ED9B6D74DAA3 /* UpdateReplyViewModel.swift */; };
 		9E2ED77AB39C5E6D79BC2824 /* GroupRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3AA95CB29C912A7913A7468 /* GroupRepository.swift */; };
@@ -205,6 +208,7 @@
 		0A236E8825F6638300C30737 /* ArticleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleViewController.swift; path = knu_minigroup/Viewcontrollers/ArticleViewController.swift; sourceTree = SOURCE_ROOT; };
 		0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleDetailCollectionViewCell.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubePlayerView.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000075 /* PollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollView.swift; sourceTree = "<group>"; };
 		0A27190F26175426009D919B /* WriteInputTextTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WriteInputTextTableViewCell.swift; sourceTree = "<group>"; };
 		0A28F36D2610BBBC00A89069 /* TimetableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableViewController.swift; sourceTree = "<group>"; };
 		0A2BEC7E28C346ED002610A8 /* RadioButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioButton.swift; sourceTree = "<group>"; };
@@ -240,6 +244,7 @@
 		C1D2E3F4A5B60011002233AA /* PopularGroupSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopularGroupSectionView.swift; sourceTree = "<group>"; };
 		0ABF436B1DF8E7AC7D83187A /* Tab2ViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tab2ViewModel.swift; sourceTree = "<group>"; };
 		0ACEE73C2604E1C500A4D4C8 /* WriteViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WriteViewController.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000077 /* PollEditViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollEditViewController.swift; sourceTree = "<group>"; };
 		0AD204D0265D481F00D24E66 /* ReplyItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyItem.swift; sourceTree = "<group>"; };
 		0ADEF76725E25A010000F12D /* TabViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabViewController.swift; sourceTree = "<group>"; };
 		0AF3F4BA2517940F0005D5E3 /* FindViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FindViewController.swift; path = knu_minigroup/Viewcontrollers/FindViewController.swift; sourceTree = SOURCE_ROOT; };
@@ -271,6 +276,7 @@
 		4C73F14770B3A966B215D3D7 /* StudentMealViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudentMealViewModel.swift; sourceTree = "<group>"; };
 		533F371BA494CFC68AD7EF81 /* SCShuttleScheduleViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCShuttleScheduleViewModel.swift; sourceTree = "<group>"; };
 		5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeItem.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C7000000000073 /* PollItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollItem.swift; sourceTree = "<group>"; };
 		5AB5D72F7F8C00687934D644 /* DateUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateUtil.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60011002211AA /* StorageCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageCleaner.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60014002211AA /* NotificationItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationItem.swift; sourceTree = "<group>"; };
@@ -434,6 +440,7 @@
 			children = (
 				D1B040B7A673331AB4FF2C3C /* User.swift */,
 				5670B17D56466C1C8EFA4E4A /* YouTubeItem.swift */,
+				D2E3F4A5B6C7000000000073 /* PollItem.swift */,
 				5AECCC7961F63825C00D4192 /* MessageItem.swift */,
 				D2E3F4A5B6C7000000000041 /* LocalFile.swift */,
 				D2E3F4A5B6C7000000000071 /* ProfileVisibility.swift */,
@@ -479,6 +486,7 @@
 				0A2186372579251A00ACD350 /* Tab4ViewController.swift */,
 				0A236E8825F6638300C30737 /* ArticleViewController.swift */,
 				0ACEE73C2604E1C500A4D4C8 /* WriteViewController.swift */,
+				D2E3F4A5B6C7000000000077 /* PollEditViewController.swift */,
 				0A28F36D2610BBBC00A89069 /* TimetableViewController.swift */,
 				0A15CB7D2616024900B3AD9C /* SemesterTimetableViewController.swift */,
 				0A15CB802616026300B3AD9C /* MockTimetableViewController.swift */,
@@ -543,6 +551,7 @@
 				0A414F142631D9460023B3D8 /* MemberCollectionViewCell.swift */,
 				0A25BECF26651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift */,
 				C1D2E3F4A5B600450022AAAA /* YouTubePlayerView.swift */,
+				D2E3F4A5B6C7000000000075 /* PollView.swift */,
 				0A159D4826653F3D00452ACA /* ReplyCollectionViewCell.swift */,
 				C1D2E3F4A5B60011002233AA /* PopularGroupSectionView.swift */,
 			);
@@ -787,6 +796,7 @@
 				0F589F6B8A160319FEA4411F /* UIViewToast.swift in Sources */,
 				E613BA58409D4B70AE2474D7 /* User.swift in Sources */,
 				997BFEEB54832DFD0A4AB850 /* YouTubeItem.swift in Sources */,
+				D2E3F4A5B6C7000000000074 /* PollItem.swift in Sources */,
 				A3EA17BF1C425562BA7F294A /* MessageItem.swift in Sources */,
 				D2E3F4A5B6C7000000000042 /* LocalFile.swift in Sources */,
 				D2E3F4A5B6C7000000000072 /* ProfileVisibility.swift in Sources */,
@@ -882,6 +892,7 @@
 				0AA26C0224F22B9600FA4D5A /* LoginViewController.swift in Sources */,
 				0A25BED026651F6000F4AF06 /* ArticleDetailCollectionViewCell.swift in Sources */,
 				C1D2E3F4A5B600450022AABB /* YouTubePlayerView.swift in Sources */,
+				D2E3F4A5B6C7000000000076 /* PollView.swift in Sources */,
 				0A3169D72628805E00737A51 /* GroupTableViewCell.swift in Sources */,
 				0A5D0F69250E317B008376EC /* UnivNoticeViewController.swift in Sources */,
 				0AAD5B06251A533F00B77FDA /* MainCollectionViewCell.swift in Sources */,
@@ -897,6 +908,7 @@
 				0A2BEC8528C34754002610A8 /* RadioButtonContainer.swift in Sources */,
 				0A03AEA42519083F00677BDF /* CreateViewController.swift in Sources */,
 				0ACEE73D2604E1C500A4D4C8 /* WriteViewController.swift in Sources */,
+				D2E3F4A5B6C7000000000078 /* PollEditViewController.swift in Sources */,
 				0A2BEC8328C3473E002610A8 /* RadioButtonColor.swift in Sources */,
 				0AAD5B08251A57A400B77FDA /* MainCollectionReusableView.swift in Sources */,
 				C1D2E3F4A5B60011002233BB /* PopularGroupSectionView.swift in Sources */,

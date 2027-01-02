@@ -28,6 +28,15 @@ class ArticleCollectionViewCell: UICollectionViewCell {
     // Android iv_video_preview 대응 — 유튜브 썸네일 가운데의 재생 표시
     private let playImageView = UIImageView(image: UIImage(named: "video_mark"))
 
+    // Android ll_poll 대응 — 첨부한 투표의 제목과 요약. 투표는 상세 화면에서 한다
+    private let pollContainerView = UIView()
+
+    private let pollImageView = UIImageView(image: UIImage(systemName: "chart.bar"))
+
+    private let pollQuestionLabel = UILabel()
+
+    private let pollSummaryLabel = UILabel()
+
     private let dividerView = UIView()
 
     private let shareButton = UIButton(type: .system)
@@ -62,6 +71,8 @@ class ArticleCollectionViewCell: UICollectionViewCell {
     private static let contentMaxLines = 4
 
     private static let playIconSize: CGFloat = 100
+
+    private static let pollHeight: CGFloat = 60
 
     private static let actionBarHeight: CGFloat = 36
 
@@ -101,6 +112,17 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         articleImageView.clipsToBounds = true
         articleImageView.backgroundColor = .systemGray3
         playImageView.contentMode = .scaleAspectFit
+        pollContainerView.layer.borderWidth = 0.5
+        pollContainerView.layer.borderColor = UIColor.systemGray3.cgColor
+        pollContainerView.layer.cornerRadius = 4
+        pollImageView.contentMode = .scaleAspectFit
+        pollImageView.tintColor = .systemGray
+        pollQuestionLabel.font = .boldSystemFont(ofSize: 14)
+        pollSummaryLabel.font = .systemFont(ofSize: 13)
+        pollSummaryLabel.textColor = .textTimestamp
+        [pollImageView, pollQuestionLabel, pollSummaryLabel].forEach {
+            pollContainerView.addSubview($0)
+        }
         dividerView.backgroundColor = .systemGray4
         actionDividerView.backgroundColor = .systemGray4
         // Android ll_share/ll_reply: 하단 액션 바
@@ -112,7 +134,7 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         replyButton.titleLabel?.font = .systemFont(ofSize: 14)
         replyButton.addTarget(self, action: #selector(replyButtonTapped), for: .touchUpInside)
         contentView.addSubview(cardContainerView)
-        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, dividerView, shareButton, replyButton, actionDividerView].forEach {
+        [avatarImageView, titleLabel, dateLabel, contentLabel, moreLabel, articleImageView, playImageView, pollContainerView, dividerView, shareButton, replyButton, actionDividerView].forEach {
             cardContainerView.addSubview($0)
         }
     }
@@ -144,6 +166,9 @@ class ArticleCollectionViewCell: UICollectionViewCell {
             articleImageView.isHidden = true
         }
         playImageView.isHidden = item.youtube?.thumbnail == nil
+        pollContainerView.isHidden = item.poll == nil
+        pollQuestionLabel.text = item.poll?.question
+        pollSummaryLabel.text = item.poll?.summaryText
         setNeedsLayout()
     }
 
@@ -194,6 +219,16 @@ class ArticleCollectionViewCell: UICollectionViewCell {
             playImageView.center = CGPoint(x: articleImageView.frame.midX, y: articleImageView.frame.midY)
             y += imageHeight
         }
+        if articleItem?.poll != nil {
+            let pollWidth = width - Self.horizontalPadding * 2
+
+            y += 10
+            pollContainerView.frame = CGRect(x: Self.horizontalPadding, y: y, width: pollWidth, height: Self.pollHeight)
+            pollImageView.frame = CGRect(x: 12, y: 18, width: 24, height: 24)
+            pollQuestionLabel.frame = CGRect(x: 46, y: 11, width: pollWidth - 58, height: 19)
+            pollSummaryLabel.frame = CGRect(x: 46, y: 32, width: pollWidth - 58, height: 17)
+            y += Self.pollHeight
+        }
         y += Self.verticalPadding
         dividerView.frame = CGRect(x: 0, y: y, width: width, height: 0.5)
         y += 0.5
@@ -219,6 +254,9 @@ class ArticleCollectionViewCell: UICollectionViewCell {
         }
         if let thumbnail = item.thumbnail {
             height += 10 + imageHeight(url: thumbnail, width: width)
+        }
+        if item.poll != nil {
+            height += 10 + pollHeight
         }
         return height + verticalPadding + 0.5 + actionBarHeight
     }

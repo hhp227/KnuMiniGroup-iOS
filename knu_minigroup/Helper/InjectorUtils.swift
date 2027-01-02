@@ -16,7 +16,8 @@ enum InjectorUtils {
             groupKey: groupKey,
             articleKey: articleKey,
             articleRepository: ArticleRepository(groupId: groupId, key: groupKey),
-            replyRepository: ReplyRepository(articleKey: articleKey)
+            replyRepository: ReplyRepository(articleKey: articleKey),
+            userRepository: UserRepository()
         )
     }
 

@@ -24,6 +24,8 @@ class ArticleViewController: UIViewController {
 
     private let youTubePlayerView = YouTubePlayerView()
 
+    private let pollView = PollView()
+
     private var viewModel: ArticleViewModel!
 
     private var cancellables = Set<AnyCancellable>()
@@ -66,6 +68,12 @@ class ArticleViewController: UIViewController {
         view.addGestureRecognizer(tapGestureRecognizer)
         setupSendButton()
         setupAuthorMenuIfNeeded()
+        pollView.onVote = { [weak self] optionIndex in
+            self?.viewModel.vote(optionIndex: optionIndex)
+        }
+        pollView.onVotersClick = { [weak self] optionIndex in
+            self?.viewModel.fetchVoters(optionIndex: optionIndex)
+        }
         observeViewModel()
         viewModel.refresh()
     }
@@ -152,6 +160,7 @@ class ArticleViewController: UIViewController {
         writeViewController.articleKey = pendingArticleKey
         writeViewController.contents = [WriteItem.TextItem(item.title ?? "", item.content ?? "")] + item.images.map { WriteItem.RemoteImageItem($0) }
         writeViewController.youTubeItem = item.youtube
+        writeViewController.pollItem = viewModel.poll ?? item.poll
         writeViewController.onArticleChanged = { [weak self] in
             self?.viewModel.refresh()
             self?.onArticleChanged?()
@@ -277,6 +286,34 @@ class ArticleViewController: UIViewController {
                 self?.scrollToBottomIfNeeded()
             }
             .store(in: &cancellables)
+        viewModel.$poll
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] poll in
+                self?.updatePoll(poll)
+            }
+            .store(in: &cancellables)
+        // 목록으로 돌아가면 참여 인원이 맞도록 피드를 새로 읽는다
+        viewModel.voteSucceeded
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in
+                self?.onArticleChanged?()
+            }
+            .store(in: &cancellables)
+        viewModel.voteFailed
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in
+                self?.pollView.reset()
+            }
+            .store(in: &cancellables)
+        viewModel.voters
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] voters in
+                let alert = UIAlertController(title: "\(voters.option) (\(voters.names.count)명)", message: voters.names.joined(separator: "\n"), preferredStyle: .alert)
+
+                alert.addAction(UIAlertAction(title: "확인", style: .default))
+                self?.present(alert, animated: true)
+            }
+            .store(in: &cancellables)
         viewModel.$isArticleRemoved
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isRemoved in
@@ -296,15 +333,22 @@ class ArticleViewController: UIViewController {
             .store(in: &cancellables)
     }
 
+    // 재생 중인 영상이 끊기지 않도록 목록을 다시 읽지 않고 투표 내용과 본문 높이만 바꾼다
+    private func updatePoll(_ poll: PollItem?) {
+        pollView.setPoll(poll, uid: viewModel.user?.uid)
+        collectionView.collectionViewLayout.invalidateLayout()
+        collectionView.cellForItem(at: IndexPath(item: 0, section: 0))?.setNeedsLayout()
+    }
+
     private var currentArticleItem: ArticleItem? {
         return viewModel.articleItem ?? pendingArticleItem
     }
 }
 
 extension ArticleViewController: UIGestureRecognizerDelegate {
-    // 영상 위의 터치는 키보드를 내리는 탭으로 가로채지 않고 플레이어에 넘긴다
+    // 영상과 투표 위의 터치는 키보드를 내리는 탭으로 가로채지 않는다
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        return touch.view?.isDescendant(of: youTubePlayerView) != true
+        return touch.view?.isDescendant(of: youTubePlayerView) != true && touch.view?.isDescendant(of: pollView) != true
     }
 }
 
@@ -358,7 +402,7 @@ extension ArticleViewController: UICollectionViewDataSource {
                 cell.onImageLoaded = { [weak self] urlString, image in
                     self?.updateImageRatio(image, for: urlString)
                 }
-                cell.bind(articleItem, imageRatios: imageRatios, youTubePlayerView: youTubePlayerView)
+                cell.bind(articleItem, imageRatios: imageRatios, youTubePlayerView: youTubePlayerView, pollView: pollView)
             }
             return cell
         }
@@ -400,7 +444,7 @@ extension ArticleViewController: UICollectionViewDelegateFlowLayout {
             for urlString in item.images where imageRatios[urlString] == nil {
                 imageRatios[urlString] = ImageLoader.shared.cachedImage(for: urlString).map(ArticleDetailCollectionViewCell.ratio(of:))
             }
-            return CGSize(width: width, height: ArticleDetailCollectionViewCell.height(for: item, width: width, imageRatios: imageRatios))
+            return CGSize(width: width, height: ArticleDetailCollectionViewCell.height(for: item, width: width, imageRatios: imageRatios, pollView: pollView))
         }
         // 댓글: 패딩 8 + 이름 18 + 본문 + 날짜 14 + 패딩 (ReplyCollectionViewCell 레이아웃과 동일 값)
         let reply = viewModel.replyItemList[indexPath.row - 1].value

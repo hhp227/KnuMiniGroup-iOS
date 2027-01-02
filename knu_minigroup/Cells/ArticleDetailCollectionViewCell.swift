@@ -33,6 +33,9 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
     // 화면이 하나만 만들어 넘겨준다. 셀이 다시 만들어져도 재생이 끊기지 않는다
     private var youTubePlayerView: YouTubePlayerView?
 
+    // 영상과 마찬가지로 화면이 하나만 만들어 넘겨준다. 셀이 다시 만들어져도 고르던 항목이 남는다
+    private var pollView: PollView?
+
     private let separatorView = UIView()
 
     private var isConfigured = false
@@ -82,7 +85,7 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         contentView.addSubview(separatorView)
     }
 
-    func bind(_ articleItem: ArticleItem, imageRatios: [String: CGFloat], youTubePlayerView: YouTubePlayerView) {
+    func bind(_ articleItem: ArticleItem, imageRatios: [String: CGFloat], youTubePlayerView: YouTubePlayerView, pollView: PollView) {
         setupViews()
         self.articleItem = articleItem
         self.imageRatios = imageRatios
@@ -121,10 +124,12 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
             self.youTubePlayerView = nil
             youTubePlayerView.removeFromSuperview()
         }
+        self.pollView = pollView
+        contentView.addSubview(pollView)
         setNeedsLayout()
     }
 
-    // height(for:width:imageRatios:)와 동일한 수치로 프레임을 계산한다
+    // height(for:width:imageRatios:pollView:)와 동일한 수치로 프레임을 계산한다
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = contentView.bounds.width
@@ -152,6 +157,15 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
             attachment.view.frame = CGRect(x: Self.horizontalInset, y: y, width: width - Self.horizontalInset * 2, height: attachmentHeight)
             y += attachmentHeight
         }
+        if let pollView = pollView, pollView.superview === contentView {
+            let pollWidth = width - Self.horizontalInset * 2
+            let pollHeight = pollView.height(for: pollWidth)
+
+            if pollHeight > 0 {
+                y += 10
+            }
+            pollView.frame = CGRect(x: Self.horizontalInset, y: y, width: pollWidth, height: pollHeight)
+        }
         separatorView.frame = CGRect(x: 0, y: contentView.bounds.height - 0.5, width: width, height: 0.5)
     }
 
@@ -168,7 +182,7 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
     }
 
     // 셀 전체 높이 — layoutSubviews와 동일 수식 유지
-    static func height(for item: ArticleItem, width: CGFloat, imageRatios: [String: CGFloat]) -> CGFloat {
+    static func height(for item: ArticleItem, width: CGFloat, imageRatios: [String: CGFloat], pollView: PollView) -> CGFloat {
         var height: CGFloat = 10 + 45
 
         if let content = item.content, !content.isEmpty {
@@ -179,6 +193,11 @@ class ArticleDetailCollectionViewCell: UICollectionViewCell {
         }
         if item.youtube?.videoId != nil {
             height += 10 + attachmentHeight(width: width, ratio: defaultRatio)
+        }
+        let pollHeight = pollView.height(for: width - horizontalInset * 2)
+
+        if pollHeight > 0 {
+            height += 10 + pollHeight
         }
         return height + 12
     }

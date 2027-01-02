@@ -29,6 +29,9 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     // 수정할 글에 첨부된 유튜브 영상. 넘기지 않으면 저장할 때 영상이 지워진다. 화면이 열리면 contents로 옮겨진다
     var youTubeItem: YouTubeItem?
 
+    // 수정할 글에 첨부된 투표. 넘기지 않으면 저장할 때 투표가 지워진다. 화면이 열리면 contents로 옮겨진다
+    var pollItem: PollItem?
+
     // 작성/수정 완료 시 피드 갱신용 (Android의 CreateArticleActivity 결과 → refresh 대응)
     var onArticleChanged: (() -> Void)?
 
@@ -48,6 +51,9 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
         // 글 항목 다음부터가 첨부이므로, 저장된 위치(앞에 있는 이미지 수)에 하나를 더한 자리에 넣는다
         if let youTubeItem = youTubeItem {
             contents.insert(WriteItem.VideoItem(youTubeItem), at: min(max(youTubeItem.position, 0) + 1, contents.count))
+        }
+        if let pollItem = pollItem {
+            contents.append(WriteItem.PollAttachment(pollItem))
         }
         tableView.delegate = self
         tableView.dataSource = self
@@ -110,7 +116,7 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
                 view.makeToast(message: "제목을 입력하세요.")
                 return
             }
-            guard !textInputCell.inputContentTextView.text.isEmpty || hasVideo else {
+            guard !textInputCell.inputContentTextView.text.isEmpty || hasVideo || pollIndex != nil else {
                 view.makeToast(message: "내용을 입력하세요.")
                 return
             }
@@ -157,6 +163,63 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
                 return false
             }
         }
+    }
+
+    private var pollIndex: Int? {
+        return contents.firstIndex {
+            if case .PollAttachment = $0 {
+                return true
+            } else {
+                return false
+            }
+        }
+    }
+
+    @IBAction func actionPoll(_ sender: UIButton) {
+        if pollIndex != nil {
+            view.makeToast(message: "투표는 하나만 첨부 할수 있습니다.")
+        } else {
+            presentPollEditor(nil)
+        }
+    }
+
+    private func presentPollEditor(_ pollItem: PollItem?) {
+        let pollEditViewController = PollEditViewController(pollItem: pollItem)
+
+        pollEditViewController.onEdited = { [weak self] pollItem in
+            self?.setPoll(pollItem)
+        }
+        present(UINavigationController(rootViewController: pollEditViewController), animated: true)
+    }
+
+    // 투표는 글에 하나만 첨부하므로 이미 있으면 그 자리에서 바꾼다
+    private func setPoll(_ pollItem: PollItem) {
+        if let pollIndex = pollIndex {
+            contents[pollIndex] = WriteItem.PollAttachment(pollItem)
+            tableView.reloadRows(at: [IndexPath(row: pollIndex, section: 0)], with: .automatic)
+        } else {
+            contents.append(WriteItem.PollAttachment(pollItem))
+            tableView.insertRows(at: [IndexPath(row: contents.count - 1, section: 0)], with: .automatic)
+        }
+    }
+
+    private func editPoll(_ pollItem: PollItem) {
+        if pollItem.totalVoteCount > 0 {
+            view.makeToast(message: "이미 투표한 사람이 있어 투표를 수정할 수 없습니다.")
+        } else {
+            presentPollEditor(pollItem)
+        }
+    }
+
+    private func makePollCell(_ pollItem: PollItem) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "poll") ?? UITableViewCell(style: .default, reuseIdentifier: "poll")
+        let lines = ["[투표] \(pollItem.question)"] + pollItem.options.map { "○ \($0)" } + [pollItem.anonymous ? "익명 투표" : "공개 투표"]
+
+        cell.textLabel?.text = lines.joined(separator: "\n")
+        cell.textLabel?.font = .systemFont(ofSize: 14)
+        cell.textLabel?.numberOfLines = 0
+        cell.backgroundColor = .secondarySystemBackground
+        return cell
     }
 
     private func searchVideo() {
@@ -294,11 +357,18 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
     }
     
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        if tableView.cellForRow(at: indexPath) is ImageTableViewCell {
-            showAlert(title: "작업선택", style: UIAlertController.Style.actionSheet, UIAlertAction(title: "삭제", style: UIAlertAction.Style.default, handler: { _ in
-                self.contents.remove(at: indexPath.row)
-                tableView.deleteRows(at: [indexPath], with: UITableView.RowAnimation.automatic)
-            }), UIAlertAction(title: "취소", style: UIAlertAction.Style.cancel, handler: nil))
+        let deleteAction = UIAlertAction(title: "삭제", style: UIAlertAction.Style.default, handler: { _ in
+            self.contents.remove(at: indexPath.row)
+            tableView.deleteRows(at: [indexPath], with: UITableView.RowAnimation.automatic)
+        })
+        let cancelAction = UIAlertAction(title: "취소", style: UIAlertAction.Style.cancel, handler: nil)
+
+        if case let .PollAttachment(pollItem) = contents[indexPath.row] {
+            showAlert(title: "작업선택", style: UIAlertController.Style.actionSheet, UIAlertAction(title: "수정", style: UIAlertAction.Style.default, handler: { [weak self] _ in
+                self?.editPoll(pollItem)
+            }), deleteAction, cancelAction)
+        } else if tableView.cellForRow(at: indexPath) is ImageTableViewCell {
+            showAlert(title: "작업선택", style: UIAlertController.Style.actionSheet, deleteAction, cancelAction)
         }
         tableView.deselectRow(at: indexPath, animated: true)
     }
@@ -333,6 +403,8 @@ class WriteViewController: UIViewController, UITableViewDelegate, UITableViewDat
                 }
             }
             return inputTextCell
+        } else if case let .PollAttachment(pollItem) = contents[indexPath.row] {
+            return makePollCell(pollItem)
         } else {
             let cell = tableView.dequeueReusableCell(withIdentifier: "image", for: indexPath) as? ImageTableViewCell
             

@@ -19,6 +19,10 @@ class ArticleRemoteDataSource {
 
     private(set) var isStopRequestMore = false
 
+    private var pollReference: DatabaseReference?
+
+    private var pollHandle: DatabaseHandle?
+
     init(groupId: String, groupKey: String) {
         self.groupId = groupId
         self.groupKey = groupKey
@@ -158,7 +162,7 @@ class ArticleRemoteDataSource {
         })
     }
 
-    func addArticle(user: User, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, callback: @escaping Callback<String?>) {
+    func addArticle(user: User, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, pollItem: PollItem?, callback: @escaping Callback<String?>) {
         let databaseReference = Database.database().reference(withPath: "Articles")
         let article = databaseReference.child(groupKey).childByAutoId()
         var map = [String: Any]()
@@ -170,11 +174,12 @@ class ArticleRemoteDataSource {
         map["content"] = (content?.isEmpty ?? true) ? nil : content
         map["images"] = imageList
         map["youtube"] = youTubeItem?.dictionary
+        map["poll"] = pollItem?.dictionary
         article.setValue(map)
         callback(.success(article.key))
     }
 
-    func setArticle(articleKey: String, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, callback: @escaping Callback<ArticleItem?>) {
+    func setArticle(articleKey: String, title: String, content: String?, imageList: [String], youTubeItem: YouTubeItem?, pollItem: PollItem?, callback: @escaping Callback<ArticleItem?>) {
         let databaseReference = Database.database().reference(withPath: "Articles")
         let query = databaseReference.child(groupKey).child(articleKey)
 
@@ -182,12 +187,38 @@ class ArticleRemoteDataSource {
             if var articleItem = ArticleItem(dictionary: dataSnapshot.value as? [String: Any]) {
                 // 덮어쓰기 전에 기존 목록을 떠둔다. 수정 화면에서 빠진 이미지는 이 차집합으로만 알 수 있다.
                 let oldImageList = articleItem.images
+                let oldPollItem = articleItem.poll
+                let isSamePoll = oldPollItem != nil && oldPollItem?.createdAt == pollItem?.createdAt
+                let isPollChanged: Bool
+
+                if let oldPollItem = oldPollItem, let pollItem = pollItem, isSamePoll {
+                    isPollChanged = !oldPollItem.hasSameContent(as: pollItem)
+                } else {
+                    isPollChanged = oldPollItem != nil || pollItem != nil
+                }
+                // 수정하는 동안 누군가 투표했을 수 있다
+                if isSamePoll, isPollChanged, (oldPollItem?.totalVoteCount ?? 0) > 0 {
+                    callback(.failure(AppError(message: "이미 투표한 사람이 있어 투표를 수정할 수 없습니다.")))
+                    return
+                }
 
                 articleItem.title = title
                 articleItem.content = (content?.isEmpty ?? true) ? nil : content
                 articleItem.images = imageList
                 articleItem.youtube = youTubeItem
-                query.setValue(articleItem.dictionary) { error, _ in
+                var updates: [String: Any] = [
+                    "title": title,
+                    "content": articleItem.content ?? NSNull(),
+                    "images": imageList.isEmpty ? NSNull() : imageList,
+                    "youtube": youTubeItem?.dictionary ?? NSNull()
+                ]
+
+                // 글 전체를 덮어쓰면 그 사이에 들어온 투표가 사라지므로, 투표는 바뀌었을 때만 쓴다
+                if isPollChanged {
+                    articleItem.poll = pollItem
+                    updates["poll"] = pollItem?.dictionary ?? NSNull()
+                }
+                query.updateChildValues(updates) { error, _ in
                     // 수정이 실제로 반영된 뒤에 지워야 실패 시 파일만 날아가는 일이 없다.
                     if error == nil {
                         StorageCleaner.deleteRemoved(oldUrls: oldImageList, newUrls: imageList)
@@ -223,6 +254,75 @@ class ArticleRemoteDataSource {
         }, withCancel: { _ in
             // 이미지 목록을 못 읽어도 글 삭제 자체는 진행한다.
             removeArticleData()
+        })
+    }
+
+    // 글에 첨부된 투표를 실시간으로 받는다. 투표가 없거나 지워지면 nil을 넘긴다
+    func observePoll(articleKey: String, callback: @escaping Callback<PollItem?>) {
+        let reference = Database.database().reference(withPath: "Articles").child(groupKey).child(articleKey).child("poll")
+
+        removePollObserver()
+        pollReference = reference
+        pollHandle = reference.observe(.value, with: { dataSnapshot in
+            callback(.success(PollItem(dictionary: dataSnapshot.value as? [String: Any])))
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
+
+    func removePollObserver() {
+        if let pollHandle = pollHandle {
+            pollReference?.removeObserver(withHandle: pollHandle)
+        }
+        pollHandle = nil
+    }
+
+    // 가입이 승인된 그룹원(members 값이 true)만 투표할 수 있다. optionIndex가 nil이면 투표를 취소한다
+    func vote(articleKey: String, uid: String, pollCreatedAt: Int64, optionIndex: Int?, callback: @escaping Callback<Int?>) {
+        let databaseReference = Database.database().reference()
+        let pollReference = databaseReference.child("Articles").child(groupKey).child(articleKey).child("poll")
+
+        databaseReference.child("Groups").child(groupKey).child("members").child(uid).observeSingleEvent(of: .value, with: { dataSnapshot in
+            guard dataSnapshot.value as? Bool == true else {
+                callback(.failure(AppError(message: "그룹원만 투표할 수 있습니다.")))
+                return
+            }
+            Self.runVoteTransaction(pollReference: pollReference, uid: uid, pollCreatedAt: pollCreatedAt, optionIndex: optionIndex) { error in
+                if let error = error {
+                    callback(.failure(error))
+                } else {
+                    callback(.success(optionIndex))
+                }
+            }
+        }, withCancel: { error in
+            callback(.failure(error))
+        })
+    }
+
+    // 그 사이 글이나 투표가 지워졌으면 votes만 남은 글이 생기지 않도록 트랜잭션으로 확인하고 쓴다.
+    private static func runVoteTransaction(pollReference: DatabaseReference, uid: String, pollCreatedAt: Int64, optionIndex: Int?, completion: @escaping (Error?) -> Void) {
+        pollReference.runTransactionBlock({ currentData in
+            // 서버 값을 받기 전에는 빈 값으로 불리므로 그대로 돌려주면 실제 값으로 다시 불린다
+            guard var poll = currentData.value as? [String: Any] else {
+                return TransactionResult.success(withValue: currentData)
+            }
+            guard let pollItem = PollItem(dictionary: poll), pollItem.createdAt == pollCreatedAt, (optionIndex ?? 0) < pollItem.options.count else {
+                return TransactionResult.abort()
+            }
+            var votes = poll["votes"] as? [String: Any] ?? [:]
+
+            votes[uid] = optionIndex
+            poll["votes"] = votes
+            currentData.value = poll
+            return TransactionResult.success(withValue: currentData)
+        }, andCompletionBlock: { error, isCommitted, snapshot in
+            if let error = error {
+                completion(error)
+            } else if !isCommitted || snapshot?.exists() != true {
+                completion(AppError(message: "투표가 수정되었거나 삭제되었습니다."))
+            } else {
+                completion(nil)
+            }
         })
     }
 
